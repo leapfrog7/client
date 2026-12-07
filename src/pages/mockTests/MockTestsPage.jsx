@@ -344,7 +344,7 @@ function MockTestCard({ mockTest, refreshing, onRefresh }) {
                   <FaPlay className="text-xs transition-transform duration-200 group-hover:scale-110" />
                   Start / Resume Test
                 </Link>
-              ) : (
+              ) : status !== "closed" ? (
                 <button
                   type="button"
                   disabled
@@ -353,9 +353,31 @@ function MockTestCard({ mockTest, refreshing, onRefresh }) {
                   <FaPlay className="text-xs" />
                   {status === "upcoming" ? "Not Started Yet" : "Test Closed"}
                 </button>
-              )}
+              ) : null}
 
-              {status === "closed" ? <><Link to={"/mock-tests/" + mockTest._id + "/review"} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800">View paper (subscribers)</Link><Link to="/mock-tests/results" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-teal-300 px-4 py-3 text-sm font-bold text-teal-800 hover:bg-teal-50">Review my attempt (free)</Link></> : null}
+              {status === "closed" ? (
+                <>
+                  <Link
+                    to={"/mock-tests/" + mockTest._id + "/review?mode=practice"}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800"
+                  >
+                    <FaPlay aria-hidden="true" className="text-xs" />
+                    Take as practice
+                  </Link>
+                  <Link
+                    to={"/mock-tests/" + mockTest._id + "/review"}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-teal-300 px-4 py-3 text-sm font-bold text-teal-800 hover:bg-teal-50"
+                  >
+                    View paper (subscribers)
+                  </Link>
+                  <Link
+                    to="/mock-tests/results"
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-teal-300 px-4 py-3 text-sm font-bold text-teal-800 hover:bg-teal-50"
+                  >
+                    Review my attempt (free)
+                  </Link>
+                </>
+              ) : null}
 
               {/* Secondary actions */}
               <div className="grid w-full grid-cols-1 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center">

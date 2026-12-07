@@ -1,4 +1,9 @@
-export async function downloadAttemptPDF({ questions, evaluatedResponses, score, caption, submittedAt, attemptId, assistedCount }) {
+export async function downloadAttemptPDF({
+  questions, evaluatedResponses, score, caption, submittedAt, attemptId, assistedCount,
+  documentTitle = "Undersigned — PYQ attempt",
+  filename = "Undersigned-PYQ-" + attemptId + ".pdf",
+  maxScore,
+}) {
   // Browser fonts preserve Indian scripts; rendering is local and never sends content to an external service.
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ compress: true, unit: "pt", format: "a4" });
@@ -34,11 +39,12 @@ export async function downloadAttemptPDF({ questions, evaluatedResponses, score,
       line(row, bold);
     }
   }
-  begin(); paragraph("Undersigned — PYQ attempt", true); paragraph(caption);
-  paragraph("Submitted: " + new Date(submittedAt).toLocaleString() + " · Attempt: " + attemptId);
+  begin(); paragraph(documentTitle, true); paragraph(caption);
+  paragraph("Submitted: " + new Date(submittedAt).toLocaleString() + (attemptId ? " · Attempt: " + attemptId : ""));
   const answered = evaluatedResponses.filter(r => r.userAnswer != null && r.userAnswer !== ""), correct = answered.filter(r => r.isCorrect).length;
-  paragraph("Score: " + Number(score).toFixed(2) + " · Correct: " + correct + " · Wrong: " + (answered.length - correct) + " · Unanswered: " + (questions.length - answered.length));
-  paragraph("Accuracy: " + (answered.length ? Math.round(correct / answered.length * 100) : 0) + "% · Answers revealed: " + assistedCount);
+  const scoreLabel = Number(score).toFixed(2) + (maxScore === undefined ? "" : " / " + Number(maxScore).toFixed(2));
+  paragraph("Score: " + scoreLabel + " · Correct: " + correct + " · Wrong: " + (answered.length - correct) + " · Unanswered: " + (questions.length - answered.length));
+  paragraph("Accuracy: " + (answered.length ? Math.round(correct / answered.length * 100) : 0) + "%" + (assistedCount === undefined ? "" : " · Answers revealed: " + assistedCount));
   paragraph("Contains all " + questions.length + " questions in this submitted attempt.");
   const answers = new Map(evaluatedResponses.map(r => [String(r.questionId), r]));
   for (const [i, q] of questions.entries()) {
@@ -49,5 +55,5 @@ export async function downloadAttemptPDF({ questions, evaluatedResponses, score,
     const response = answers.get(String(q._id)); paragraph("Your answer: " + (response?.userAnswer || "Unanswered"));
     paragraph("Correct answer: " + (response?.correctAnswer ?? q.correctAnswer), true);
   }
-  seal(); doc.save("Undersigned-PYQ-" + attemptId + ".pdf");
+  seal(); doc.save(filename);
 }
