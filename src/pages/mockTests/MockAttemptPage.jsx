@@ -1,35 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import PropTypes from "prop-types";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  FaArrowLeft,
-  FaCheckCircle,
-  FaChevronLeft,
-  FaChevronRight,
-  FaClock,
-  FaPause,
-  FaSave,
-  FaTh,
-  FaTimes,
-} from "react-icons/fa";
-
-import ConfirmActionModal from "../../components/mocks/ConfirmActionModal";
+import { pageFrame } from "../../components/layout/pageFrame";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { FiArrowLeft, FiChevronLeft, FiChevronRight, FiClock, FiGrid, FiLogOut, FiSave } from "react-icons/fi";
+import ResponsiveDialog from "../../components/common/ResponsiveDialog";
+import { HomeButton, HomeLink } from "../../components/homepage/HomeControls";
 import LoadingState from "../../components/mocks/LoadingState";
-
-import {
-  getAttemptClock,
-  pauseAttempt,
-  resumeAttemptById,
-  saveAttemptAnswers,
-  submitAttempt,
-} from "./mockPublicApi";
-
+import StudyTextSizeControl from "../../components/study/StudyTextSizeControl";
 import { formatDuration } from "../Admin/mocks/mockFormatters";
+import MockAttemptQuestion from "./MockAttemptQuestion";
 import MockParticipantAccess from "./MockParticipantAccess";
-import { getMockSession, clearMockSession, readMockDraft, writeMockDraft, clearMockDraft } from "./mockSession";
-
-
+import MockQuestionNavigator from "./MockQuestionNavigator";
 import { attemptDeadline, millisecondsLeft } from "./mockClock";
+import { getAttemptClock, pauseAttempt, resumeAttemptById, saveAttemptAnswers, submitAttempt } from "./mockPublicApi";
+import { clearMockDraft, clearMockSession, getMockSession, readMockDraft, writeMockDraft } from "./mockSession";
+
+const iconSize = "h-4 w-4 shrink-0";
 
 function newSaveId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -46,12 +31,13 @@ function MockAttemptPage() {
   const [remainingSeconds, setRemainingSeconds] = useState(null);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(""), [saveState, setSaveState] = useState("Saved"), [conflict, setConflict] = useState(false);
-  const [confirmState, setConfirmState] = useState({ open: false, type: "" });
+  const [confirmState, setConfirmState] = useState(null);
   const live = useRef({ answers: [], currentQuestionIndex: 0 }), revision = useRef(0);
   const pendingSave = useRef(null);
   const deadlineRef = useRef(null), inFlight = useRef(null), submitInFlight = useRef(false);
   const confirmedSignature = useRef(""), pendingSubmission = useRef(null), lastRetry = useRef(0);
-  const submitRef = useRef(null), saveRef = useRef(null), questionPanelRef = useRef(null);
+  const submitRef = useRef(null), saveRef = useRef(null);
+  const questionHeadingRef = useRef(null), toolbarRef = useRef(null), jumpFrame = useRef(null);
   const mounted = useRef(true), recoverySequence = useRef(0);
   const invalidateRecovery = useCallback(() => { recoverySequence.current++; }, []);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; invalidateRecovery(); }; }, [invalidateRecovery]);
@@ -166,7 +152,7 @@ function MockAttemptPage() {
       if (!response.data.attempt.isFinal) throw new Error("Submission is still pending. Please retry.");
       clearMockDraft(sessionRef.current.account.id, attemptId);
       navigate("/mock-tests/result/" + attemptId, { replace: true });
-    } catch (err) { if (mounted.current && sequence === recoverySequence.current) { actionFailure(err); setError(err.message + " Submission is not confirmed. Retry submission when connected."); } }
+    } catch (err) { if (mounted.current && sequence === recoverySequence.current) actionFailure(err); }
     finally { submitInFlight.current = false; if (mounted.current && sequence === recoverySequence.current) setSubmitting(false); lastRetry.current = Date.now(); }
   }
   submitRef.current = handleSubmitAttempt;
@@ -234,668 +220,272 @@ function MockAttemptPage() {
   }
   function clearAnswer(questionId) { updateAnswer(questionId, null); }
   function goToQuestion(index) {
-    if (index < 0 || index >= questions.length) return;
-    const value = { currentQuestionIndex: index, answers: live.current.answers.map((a, i) => i === index ? { ...a, isVisited: true } : a) };
+    if (attemptLocked || index < 0 || index >= questions.length) return;
+    const { currentQuestionIndex: previousIndex, answers: previousAnswers } = live.current;
+    const value = {
+      currentQuestionIndex: index,
+      answers: previousAnswers.map((answer, i) =>
+        (i === previousIndex || i === index) && !answer.isVisited ? { ...answer, isVisited: true } : answer),
+    };
     applyAnswers(value); persist(value); setMobileNavigatorOpen(false);
-    questionPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (signature(value) !== confirmedSignature.current) setSaveState("Changes pending");
+
+    cancelAnimationFrame(jumpFrame.current);
+    jumpFrame.current = requestAnimationFrame(() => {
+      const heading = questionHeadingRef.current;
+      if (!heading) return;
+      heading.focus({ preventScroll: true });
+      const toolbarBottom = Math.max(0, toolbarRef.current?.getBoundingClientRect().bottom ?? 0);
+      const headingTop = heading.getBoundingClientRect().top;
+      if (headingTop < toolbarBottom + 12 || headingTop > window.innerHeight - 56) {
+        window.scrollBy({ top: headingTop - toolbarBottom - 12, behavior: "instant" });
+      }
+    });
   }
+
   function toggleReview() {
-    if (remainingSeconds <= 0 || pendingSubmission.current || conflict) return;
-    const value = { ...live.current, answers: live.current.answers.map((a, i) => i === currentQuestionIndex ? { ...a, isMarkedForReview: !a.isMarkedForReview } : a) };
+    if (attemptLocked) return;
+    const value = { ...live.current, answers: live.current.answers.map((a, i) => i === currentQuestionIndex ? { ...a, isVisited: true, isMarkedForReview: !a.isMarkedForReview } : a) };
     applyAnswers(value); persist(value); setSaveState("Changes pending");
   }
+
+  const navigationItems = useMemo(() => {
+    const byQuestion = new Map(answers.map(answer => [String(answer.questionId), answer]));
+    return questions.map(question => {
+      const id = String(question._id || question.id);
+      const answer = byQuestion.get(id);
+      return {
+        id,
+        answered: hasSelectedOption(answer?.selectedOptionIndex),
+        visited: Boolean(answer?.isVisited),
+        marked: Boolean(answer?.isMarkedForReview),
+      };
+    });
+  }, [answers, questions]);
   const answeredCount = answers.filter(a => hasSelectedOption(a.selectedOptionIndex)).length;
-  const totalQuestions = questions.length, unansweredCount = totalQuestions - answeredCount;
-  const progressPercent = totalQuestions ? Math.round(answeredCount / totalQuestions * 100) : 0;
+  const totalQuestions = questions.length;
+  const noAnswerCount = totalQuestions - answeredCount;
   const currentQuestion = questions[currentQuestionIndex], currentAnswer = answers[currentQuestionIndex];
-  const canGoPrevious = currentQuestionIndex > 0, canGoNext = currentQuestionIndex < totalQuestions - 1;
-  const isLowTime = remainingSeconds !== null && remainingSeconds <= 300, isTimeOver = remainingSeconds !== null && remainingSeconds <= 0;
+  const lowTime = remainingSeconds !== null && remainingSeconds <= 300;
+  const timeOver = remainingSeconds === 0;
   const finalSeconds = remainingSeconds !== null && remainingSeconds <= 8;
+  const submissionPending = Boolean(pendingSubmission.current);
+  const attemptLocked = timeOver || submitting || submissionPending || conflict;
+  const waitingForReceipt = (timeOver || submitting || submissionPending) && !conflict;
+  const saveDisabled = attemptLocked || saving || finalSeconds;
+
+  useEffect(() => {
+    if (attemptLocked) {
+      setMobileNavigatorOpen(false);
+      setConfirmState(null);
+    }
+  }, [attemptLocked]);
+
+  useEffect(() => () => cancelAnimationFrame(jumpFrame.current), []);
+
+  useEffect(() => {
+    if (!mobileNavigatorOpen) return;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = event => { if (event.matches) setMobileNavigatorOpen(false); };
+    wide.addEventListener("change", closeOnDesktop);
+    return () => wide.removeEventListener("change", closeOnDesktop);
+  }, [mobileNavigatorOpen]);
+
   const handleSave = () => saveNow().catch(() => {});
-  const openSubmitConfirm = () => setConfirmState({ open: true, type: "submit" });
-  const openPauseConfirm = () => setConfirmState({ open: true, type: "pause" });
-  const closeConfirm = () => setConfirmState({ open: false, type: "" });
+  const openConfirm = type => event => {
+    event.currentTarget.focus({ preventScroll: true });
+    setConfirmState(type);
+  };
+  const closeConfirm = () => setConfirmState(null);
+
   async function handleConfirmAction() {
-    const action = confirmState.type; closeConfirm();
+    const action = confirmState;
+    closeConfirm();
     if (action === "submit") await handleSubmitAttempt();
     else await saveNow({ pause: true }).catch(() => {});
   }
+
   if (loading) return <LoadingState message="Loading test..." />;
-  if (!questions.length) return <main className="min-h-screen bg-slate-50 p-4"><div className="mx-auto max-w-3xl space-y-5">
-    <Link to="/mock-tests" className="underline">Back to Mock Tests</Link><h1 className="text-2xl font-bold">Resume your mock test</h1>
-    <MockParticipantAccess key={accessKey} onReady={setSession} />
-    {error ? <p role="alert" className="text-red-700">{error}</p> : null}
-    <button className="rounded-lg bg-teal-700 p-3 text-white disabled:opacity-50" disabled={!session} onClick={() => recover()}>Recover Attempt</button>
-    <p>Your original timer continues while you reconnect.</p>
-  </div></main>;
+  if (!questions.length) {
+    return (
+      <main className={pageFrame + " space-y-4 py-5 text-sm text-us27-ink sm:py-8 sm:text-base"}>
+        <HomeLink to="/mock-tests" className="no-underline">
+          <FiArrowLeft aria-hidden="true" className={iconSize} /> Back to mocks
+        </HomeLink>
+        <h1 className="text-2xl font-semibold tracking-tight text-us27-brand sm:text-3xl">Resume your mock test</h1>
+        <section aria-label="Participant access" className="min-w-0 space-y-3 rounded-xl border border-us27-line bg-white p-3.5 sm:p-5">
+          <p className="text-us27-muted">Your original timer continues while you reconnect.</p>
+          <MockParticipantAccess key={accessKey} onReady={setSession} forStart />
+          {error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800 [overflow-wrap:anywhere]">{error}</p>}
+          <HomeButton variant="primary" disabled={!session} onClick={() => recover()}>Recover Attempt</HomeButton>
+        </section>
+      </main>
+    );
+  }
+
+  const questionNavigator = (
+    <MockQuestionNavigator entries={navigationItems} currentIndex={currentQuestionIndex} locked={attemptLocked}
+      onJump={goToQuestion} onToggleReview={toggleReview}
+      onClearResponse={() => { if (currentQuestion) clearAnswer(currentQuestion._id || currentQuestion.id); }} />
+  );
+  const timerValue = remainingSeconds === null ? "--:--" : formatDuration(remainingSeconds);
+  const saveLabel = waitingForReceipt ? (submitting ? "Submitting…" : "Awaiting receipt") : compactSaveLabel(saveState);
+  const summary = answeredCount + "/" + totalQuestions + " answered";
+  const confirmingSubmission = confirmState === "submit";
+
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
-        <div className="mx-auto max-w-7xl px-3 py-3 sm:px-4 lg:px-6">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/mock-tests"
-                  className="hidden rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 sm:inline-flex"
-                  aria-label="Back to mock tests"
-                >
-                  <FaArrowLeft className="text-sm" />
-                </Link>
-
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-950 sm:text-base">
-                    {attempt?.mockTestTitle || mockTest?.title || "Mock Test"}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    LDCE SO/PS Mock Test · {totalQuestions} questions
-                  </p>
-                </div>
-              </div>
+    <main className="min-w-0 bg-slate-50/70 pb-6 text-sm text-us27-ink sm:pb-8 sm:text-base">
+      <header ref={toolbarRef} className="top-0 z-20 border-y border-us27-line bg-white [@media(min-height:38rem)]:sticky">
+        <div className={pageFrame + " flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 sm:gap-x-4 sm:py-2"}>
+          <div className="flex min-w-0 flex-1 basis-28 flex-wrap items-center gap-x-2 gap-y-0.5 sm:gap-x-3">
+            <div role="timer" aria-label="Time remaining" aria-live="off"
+              className={"inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 font-semibold tabular-nums " +
+                (timeOver ? "bg-red-50 text-red-800" : lowTime ? "bg-amber-100 text-amber-900" : "bg-us27-brand/5 text-us27-brand")}>
+              <FiClock aria-hidden="true" className={iconSize} /> {timerValue}
             </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
-              <div className="flex items-center gap-2">
-                <TimerPill
-                  remainingSeconds={remainingSeconds}
-                  isLowTime={isLowTime}
-                  isTimeOver={isTimeOver}
-                />
-
-                <ProgressPill
-                  answeredCount={answeredCount}
-                  totalQuestions={totalQuestions}
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  disabled={saving || submitting || conflict || finalSeconds}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-                >
-                  <FaSave />
-                  <span>{saving ? "Saving..." : "Save"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={openPauseConfirm}
-                  disabled={saving || submitting || conflict || finalSeconds}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-900 shadow-sm hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-                >
-                  <FaPause />
-                  <span>Save & leave</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={openSubmitConfirm}
-                  disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-3 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-                >
-                  <FaCheckCircle />
-                  <span>{submitting ? "Submitting..." : "Submit"}</span>
-                </button>
-              </div>
-            </div>
+            <p role="status" title={waitingForReceipt ? undefined : saveState} className={"min-w-0 text-sm [overflow-wrap:anywhere] " +
+              (error || conflict ? "font-medium text-amber-900" : "text-us27-muted")}>
+              {saveLabel}
+            </p>
           </div>
 
-          <div className="mt-3">
-            <p role="status" aria-live="polite" className="mb-2 text-sm font-semibold">{saveState}</p>
-            <p className="mb-2 text-xs text-slate-600">The timer continues when you leave or reconnect.</p>
-            {finalSeconds ? <p role="status" className="mb-2 text-xs text-amber-900">Final seconds: answers will be included in submission. Save and leave is unavailable.</p> : null}
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              <span>Progress</span>
-              <span>{progressPercent}% completed</span>
-            </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-teal-700 transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            <HomeButton variant="text" className="!px-2 sm:!px-3 lg:hidden"
+              aria-haspopup="dialog" aria-expanded={mobileNavigatorOpen} disabled={attemptLocked}
+              onClick={event => {
+                event.currentTarget.focus({ preventScroll: true });
+                setMobileNavigatorOpen(true);
+              }}>
+              <FiGrid aria-hidden="true" className={"hidden sm:block " + iconSize} /> Questions
+            </HomeButton>
+            <HomeButton variant="primary" className="!px-2 sm:!px-3" disabled={attemptLocked} onClick={openConfirm("submit")}>
+              Submit
+            </HomeButton>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-5 px-3 py-5 sm:px-4 lg:grid-cols-[minmax(0,1fr)_310px] lg:px-6">
-        <section ref={questionPanelRef} className="space-y-4 sm:space-y-5">
-          {error ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium leading-6 text-amber-900 shadow-sm">
-              <p className="font-black">Please check</p>
-              <p className="mt-1" role="alert">{error}</p>
-              {conflict ? <button className="mt-2 underline" onClick={() => { clearMockDraft(session.account.id, attemptId); pendingSubmission.current = null; recover(true); }}>Reload saved answers</button> : null}
-              {pendingSubmission.current && !conflict ? <button className="mt-2 underline" onClick={handleSubmitAttempt} disabled={submitting}>Retry submission</button> : null}
-            </div>
-          ) : null}
+      <div className={pageFrame + " space-y-3 py-3 sm:space-y-4 sm:py-5"}>
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="min-w-0 text-lg font-semibold leading-tight text-us27-brand [overflow-wrap:anywhere] sm:text-2xl">
+            {attempt?.mockTestTitle || mockTest?.title || "Mock test"}
+          </h1>
+          <p className="font-medium tabular-nums text-us27-muted lg:hidden">{summary}</p>
+        </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="grid gap-3 text-sm sm:grid-cols-4">
-              <SummaryTile label="Answered" value={answeredCount} />
-              <SummaryTile label="Unanswered" value={unansweredCount} />
-              <SummaryTile
-                label="Current"
-                value={`${currentQuestionIndex + 1} / ${totalQuestions}`}
-              />
-              <SummaryTile
-                label="Time left"
-                value={
-                  remainingSeconds === null
-                    ? "--:--"
-                    : formatDuration(remainingSeconds)
-                }
-                warning={isLowTime || isTimeOver}
-              />
-            </div>
-          </div>
-
-          {currentQuestion ? (
-            <fieldset disabled={isTimeOver || submitting || conflict || Boolean(pendingSubmission.current)}><QuestionAttemptCard
-              question={currentQuestion}
-              index={currentQuestionIndex}
-              selectedOptionIndex={currentAnswer?.selectedOptionIndex}
-              onSelect={updateAnswer}
-              onClear={clearAnswer}
-            /><button type="button" aria-pressed={Boolean(currentAnswer?.isMarkedForReview)} onClick={toggleReview} className="mt-3 rounded-lg border bg-white p-3 text-sm">{currentAnswer?.isMarkedForReview ? "Unmark review" : "Mark for review"}</button></fieldset>
-          ) : null}
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <button
-                type="button"
-                onClick={() => goToQuestion(currentQuestionIndex - 1)}
-                disabled={!canGoPrevious}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-              >
-                <FaChevronLeft />
-                Previous
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMobileNavigatorOpen(true)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-black text-teal-800 shadow-sm hover:bg-teal-100 lg:hidden"
-              >
-                <FaTh />
-                Question Navigator
-              </button>
-
-              {canGoNext ? (
-                <button
-                  type="button"
-                  onClick={() => goToQuestion(currentQuestionIndex + 1)}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-teal-800 sm:w-auto"
-                >
-                  Next
-                  <FaChevronRight />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={openSubmitConfirm}
-                  disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-black text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                >
-                  <FaCheckCircle />
-                  Submit Test
-                </button>
+        {(error || waitingForReceipt || finalSeconds) && (
+          <section aria-label="Attempt status" className="flex min-w-0 flex-wrap items-center justify-between gap-2.5 rounded-lg bg-amber-50 px-3 py-2.5 text-sm leading-relaxed text-amber-950">
+            <div className="min-w-0 max-w-prose [overflow-wrap:anywhere]">
+              {waitingForReceipt && <p className="font-semibold">
+                {timeOver ? "Time is up. Confirming your submission." : submitting ? "Sending your answers for confirmation." : "Your submission is awaiting confirmation."}
+              </p>}
+              {finalSeconds && !timeOver && !submissionPending && !conflict && (
+                <p>Final seconds. Your answers submit when time runs out.</p>
               )}
+              {error && <p role="alert">{error}</p>}
             </div>
+            {conflict && (
+              <HomeButton onClick={() => {
+                clearMockDraft(session.account.id, attemptId); pendingSubmission.current = null; recover(true);
+              }}>
+                Reload saved answers
+              </HomeButton>
+            )}
+            {waitingForReceipt && !submitting && (
+              <HomeButton onClick={handleSubmitAttempt}>Retry submission</HomeButton>
+            )}
+          </section>
+        )}
+
+        <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.46fr)] lg:items-start lg:gap-5">
+          <section aria-label="Current question" className="min-w-0 rounded-xl border border-us27-line bg-white p-3.5 sm:p-5">
+            <fieldset disabled={attemptLocked} className="min-w-0">
+              <legend className="sr-only">Answer and navigate</legend>
+              {currentQuestion && (
+                <MockAttemptQuestion question={currentQuestion} index={currentQuestionIndex} count={totalQuestions}
+                  selectedIndex={hasSelectedOption(currentAnswer?.selectedOptionIndex) ? Number(currentAnswer.selectedOptionIndex) : null}
+                  marked={Boolean(currentAnswer?.isMarkedForReview)} headingRef={questionHeadingRef}
+                  onSelect={index => updateAnswer(currentQuestion._id || currentQuestion.id, index)} />
+              )}
+              <div className="mt-4 flex min-w-0 flex-wrap justify-between gap-2 border-t border-us27-line pt-3">
+                <HomeButton onClick={() => goToQuestion(currentQuestionIndex - 1)} disabled={currentQuestionIndex === 0}>
+                  <FiChevronLeft aria-hidden="true" className={iconSize} /> Previous
+                </HomeButton>
+                {currentQuestionIndex < totalQuestions - 1 ? (
+                  <HomeButton variant="primary" onClick={() => goToQuestion(currentQuestionIndex + 1)}>
+                    Next <FiChevronRight aria-hidden="true" className={iconSize} />
+                  </HomeButton>
+                ) : (
+                  <HomeButton variant="primary" onClick={openConfirm("submit")}>Submit Test</HomeButton>
+                )}
+              </div>
+            </fieldset>
+          </section>
+
+          <aside aria-label="Question navigator" className="hidden min-w-0 rounded-xl bg-white p-4 ring-1 ring-us27-line lg:block">
+            <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+              <h2 className="font-semibold text-us27-brand">Question navigator</h2>
+              <p className="text-sm font-medium tabular-nums text-us27-muted">{summary}</p>
+            </div>
+            {questionNavigator}
+          </aside>
+        </div>
+
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5 border-t border-us27-line pt-3">
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <HomeButton onClick={handleSave} disabled={saveDisabled}>
+              <FiSave aria-hidden="true" className={iconSize} /> {saving ? "Saving…" : "Save"}
+            </HomeButton>
+            <HomeButton onClick={openConfirm("pause")} disabled={saveDisabled}>
+              <FiLogOut aria-hidden="true" className={iconSize} /> Save &amp; leave
+            </HomeButton>
           </div>
-        </section>
-
-        <aside className="hidden lg:block">
-          <QuestionNavigatorPanel
-            questions={questions}
-            answers={answers}
-            currentQuestionIndex={currentQuestionIndex}
-            onGoToQuestion={goToQuestion}
-          />
-        </aside>
-
-        <MobileQuestionNavigatorSheet
-          open={mobileNavigatorOpen}
-          questions={questions}
-          answers={answers}
-          currentQuestionIndex={currentQuestionIndex}
-          onGoToQuestion={goToQuestion}
-          onClose={() => setMobileNavigatorOpen(false)}
-        />
+          <StudyTextSizeControl />
+        </div>
       </div>
 
-      <ConfirmActionModal
-        open={confirmState.open}
-        title={confirmState.type === "submit" ? "Submit test" : "Save and leave"}
-        message={
-          confirmState.type === "submit"
-            ? `You have answered ${answeredCount} out of ${totalQuestions} questions. Submit the test now?`
-            : "Your answers will be saved. The timer continues while you are away; reconnect before your deadline."
-        }
-        confirmLabel={confirmState.type === "submit" ? "Submit" : "Save & leave"}
-        loading={submitting || saving}
-        onConfirm={handleConfirmAction}
-        onCancel={closeConfirm}
-      />
+      {mobileNavigatorOpen && !attemptLocked && (
+        <ResponsiveDialog title="Question navigator" description={summary}
+          icon={<FiGrid className={iconSize} />} onClose={() => setMobileNavigatorOpen(false)}>
+          {questionNavigator}
+        </ResponsiveDialog>
+      )}
+      {confirmState && !attemptLocked && (
+        <ResponsiveDialog title={confirmingSubmission ? "Submit test" : "Save and leave"} onClose={closeConfirm}>
+          {confirmingSubmission ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm font-semibold tabular-nums text-us27-brand">
+              <p>{answeredCount} answered</p>
+              <p className={noAnswerCount > 0 ? "text-amber-900" : "text-us27-muted"}>{noAnswerCount} without an answer</p>
+            </div>
+          ) : (
+            <p className="text-sm leading-relaxed text-us27-muted">
+              {finalSeconds ? "Time is almost up. Stay on this page while the test submits." :
+                "Your answers save before you leave. The timer keeps running while you are away."}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <HomeButton onClick={closeConfirm}>Keep working</HomeButton>
+            <HomeButton variant="primary" disabled={saving || (!confirmingSubmission && finalSeconds)} onClick={handleConfirmAction}>
+              {confirmingSubmission ? "Submit" : "Save & leave"}
+            </HomeButton>
+          </div>
+        </ResponsiveDialog>
+      )}
     </main>
   );
 }
-
-function TimerPill({ remainingSeconds, isLowTime, isTimeOver }) {
-  return (
-    <div
-      className={[
-        "inline-flex min-w-[116px] items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-black shadow-sm",
-        isLowTime || isTimeOver
-          ? "border-red-200 bg-red-50 text-red-700"
-          : "border-teal-200 bg-teal-50 text-teal-800",
-      ].join(" ")}
-    >
-      <FaClock />
-      {remainingSeconds === null ? "--:--" : formatDuration(remainingSeconds)}
-    </div>
-  );
-}
-
-TimerPill.propTypes = {
-  remainingSeconds: PropTypes.number,
-  isLowTime: PropTypes.bool.isRequired,
-  isTimeOver: PropTypes.bool.isRequired,
-};
-
-function ProgressPill({ answeredCount, totalQuestions }) {
-  return (
-    <div className="inline-flex min-w-[116px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 shadow-sm">
-      {answeredCount}/{totalQuestions}
-    </div>
-  );
-}
-
-ProgressPill.propTypes = {
-  answeredCount: PropTypes.number.isRequired,
-  totalQuestions: PropTypes.number.isRequired,
-};
-
-function SummaryTile({ label, value, warning = false }) {
-  return (
-    <div
-      className={[
-        "rounded-xl border px-4 py-3",
-        warning
-          ? "border-red-200 bg-red-50 text-red-800"
-          : "border-slate-200 bg-slate-50 text-slate-800",
-      ].join(" ")}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {label}
-      </p>
-      <p className="mt-1 text-lg font-black">{value}</p>
-    </div>
-  );
-}
-
-SummaryTile.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-  warning: PropTypes.bool,
-};
-
-function QuestionNavigatorPanel({
-  questions,
-  answers,
-  currentQuestionIndex,
-  onGoToQuestion,
-}) {
-  const answeredCount = answers.filter((answer) =>
-    hasSelectedOption(answer.selectedOptionIndex),
-  ).length;
-
-  return (
-    <div className="sticky top-32 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div>
-        <h2 className="text-sm font-black text-slate-950">
-          Question Navigator
-        </h2>
-        <p className="mt-1 text-xs leading-5 text-slate-500">
-          Jump to any question. Teal means answered. Dark ring means current.
-        </p>
-      </div>
-
-      <div className="mt-4 grid grid-cols-5 gap-2">
-        {questions.map((question, index) => {
-          const questionId = question._id || question.id;
-
-          const answer = answers.find(
-            (item) => String(item.questionId) === String(questionId),
-          );
-
-          const isAnswered = hasSelectedOption(answer?.selectedOptionIndex);
-          const isCurrent = index === currentQuestionIndex;
-
-          return (
-            <QuestionNavigatorButton
-              key={questionId}
-              index={index}
-              isAnswered={isAnswered}
-              isCurrent={isCurrent}
-              isMarkedForReview={Boolean(answer?.isMarkedForReview)}
-              onClick={() => onGoToQuestion(index)}
-            />
-          );
-        })}
-      </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
-        <NavigatorLegend label="Answered" className="bg-teal-700" />
-        <NavigatorLegend label="Not answered" className="bg-slate-200" />
-      </div>
-
-      <div className="mt-4 rounded-xl bg-slate-50 px-3 py-3 text-xs leading-5 text-slate-600">
-        <p>
-          <span className="font-bold text-slate-800">Answered:</span>{" "}
-          {answeredCount}/{questions.length}
-        </p>
-        <p className="mt-1">
-          Answers save automatically. Check the save status before leaving or submitting.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-QuestionNavigatorPanel.propTypes = {
-  questions: PropTypes.arrayOf(
-    PropTypes.shape({
-      _id: PropTypes.string,
-      id: PropTypes.string,
-    }),
-  ).isRequired,
-  answers: PropTypes.arrayOf(
-    PropTypes.shape({
-      questionId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      selectedOptionIndex: PropTypes.oneOfType([
-        PropTypes.number,
-        PropTypes.string,
-      ]),
-    }),
-  ).isRequired,
-  currentQuestionIndex: PropTypes.number.isRequired,
-  onGoToQuestion: PropTypes.func.isRequired,
-};
-
-function MobileQuestionNavigatorSheet({
-  open,
-  questions,
-  answers,
-  currentQuestionIndex,
-  onGoToQuestion,
-  onClose,
-}) {
-  if (!open) return null;
-
-  const answeredCount = answers.filter((answer) =>
-    hasSelectedOption(answer.selectedOptionIndex),
-  ).length;
-
-  return (
-    <div className="fixed inset-0 z-50 lg:hidden">
-      <button
-        type="button"
-        aria-label="Close question navigator"
-        className="absolute inset-0 bg-slate-950/40"
-        onClick={onClose}
-      />
-
-      <div className="absolute inset-x-0 bottom-0 max-h-[78vh] overflow-hidden rounded-t-3xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4">
-          <div>
-            <h2 className="text-base font-black text-slate-950">
-              Question Navigator
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
-              Answered {answeredCount}/{questions.length}. Tap a number to jump.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600"
-            aria-label="Close"
-          >
-            <FaTimes />
-          </button>
-        </div>
-
-        <div className="max-h-[56vh] overflow-y-auto px-4 py-4">
-          <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
-            {questions.map((question, index) => {
-              const questionId = question._id || question.id;
-
-              const answer = answers.find(
-                (item) => String(item.questionId) === String(questionId),
-              );
-
-              const isAnswered = hasSelectedOption(answer?.selectedOptionIndex);
-              const isCurrent = index === currentQuestionIndex;
-
-              return (
-                <QuestionNavigatorButton
-                  key={questionId}
-                  index={index}
-                  isAnswered={isAnswered}
-                  isCurrent={isCurrent}
-              isMarkedForReview={Boolean(answer?.isMarkedForReview)}
-                  onClick={() => onGoToQuestion(index)}
-                />
-              );
-            })}
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
-            <NavigatorLegend label="Answered" className="bg-teal-700" />
-            <NavigatorLegend label="Not answered" className="bg-slate-200" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-MobileQuestionNavigatorSheet.propTypes = {
-  open: PropTypes.bool.isRequired,
-  questions: PropTypes.arrayOf(
-    PropTypes.shape({
-      _id: PropTypes.string,
-      id: PropTypes.string,
-    }),
-  ).isRequired,
-  answers: PropTypes.arrayOf(
-    PropTypes.shape({
-      questionId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      selectedOptionIndex: PropTypes.oneOfType([
-        PropTypes.number,
-        PropTypes.string,
-      ]),
-    }),
-  ).isRequired,
-  currentQuestionIndex: PropTypes.number.isRequired,
-  onGoToQuestion: PropTypes.func.isRequired,
-  onClose: PropTypes.func.isRequired,
-};
-
-function QuestionNavigatorButton({ index, isAnswered, isCurrent, isMarkedForReview = false, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "flex h-10 w-full items-center justify-center rounded-xl border text-xs font-black transition",
-        isAnswered
-          ? "border-teal-700 bg-teal-700 text-white"
-          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100",
-        isCurrent ? "ring-2 ring-slate-900 ring-offset-2" : "",
-      ].join(" ")}
-    >
-      {index + 1}{isMarkedForReview ? " ★" : ""}
-    </button>
-  );
-}
-
-QuestionNavigatorButton.propTypes = {
-  isMarkedForReview: PropTypes.bool,
-  index: PropTypes.number.isRequired,
-  isAnswered: PropTypes.bool.isRequired,
-  isCurrent: PropTypes.bool.isRequired,
-  onClick: PropTypes.func.isRequired,
-};
-
-function NavigatorLegend({ label, className }) {
-  return (
-    <div className="flex items-center gap-2 text-slate-600">
-      <span className={["h-3 w-3 rounded", className].join(" ")} />
-      <span>{label}</span>
-    </div>
-  );
-}
-
-NavigatorLegend.propTypes = {
-  label: PropTypes.string.isRequired,
-  className: PropTypes.string.isRequired,
-};
-
-function QuestionAttemptCard({
-  question,
-  index,
-  selectedOptionIndex,
-  onSelect,
-  onClear,
-}) {
-  const questionId = question._id || question.id;
-  const options = Array.isArray(question.options) ? question.options : [];
-  const isAnswered = hasSelectedOption(selectedOptionIndex);
-
-  return (
-    <article className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-4 py-4 sm:px-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-bold text-white">
-                Question {index + 1}
-              </span>
-
-              <span
-                className={[
-                  "rounded-full px-3 py-1 text-xs font-bold",
-                  isAnswered
-                    ? "bg-teal-50 text-teal-800"
-                    : "bg-slate-100 text-slate-600",
-                ].join(" ")}
-              >
-                {isAnswered ? "Answered" : "Not answered"}
-              </span>
-
-              {question.subject ? (
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                  {question.subject}
-                </span>
-              ) : null}
-
-              {question.topic ? (
-                <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
-                  {question.topic}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onClear(questionId)}
-            disabled={!isAnswered}
-            className="self-start rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Clear response
-          </button>
-        </div>
-      </div>
-
-      <div className="px-4 py-5 sm:px-5">
-        <p className="whitespace-pre-wrap text-[15px] font-semibold leading-7 text-slate-950 sm:text-base sm:leading-8">
-          {question.questionText}
-        </p>
-
-        <div className="mt-5 space-y-3">
-          {options.map((option, optionIndex) => {
-            const selected = isSameOption(selectedOptionIndex, optionIndex);
-            const optionLabel = String.fromCharCode(65 + optionIndex);
-
-            return (
-              <button
-                key={`${questionId}-${optionIndex}`}
-                type="button"
-                onClick={() => onSelect(questionId, optionIndex)}
-                className={[
-                  "group flex w-full items-start gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition sm:px-5",
-                  selected
-                    ? "border-teal-600 bg-teal-50 text-teal-950 shadow-sm"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
-                ].join(" ")}
-              >
-                <span
-                  className={[
-                    "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-black transition",
-                    selected
-                      ? "border-teal-700 bg-teal-700 text-white"
-                      : "border-slate-300 bg-slate-50 text-slate-600 group-hover:border-slate-400",
-                  ].join(" ")}
-                >
-                  {optionLabel}
-                </span>
-
-                <span className="leading-6">{option.optionText}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-QuestionAttemptCard.propTypes = {
-  question: PropTypes.shape({
-    _id: PropTypes.string,
-    id: PropTypes.string,
-    questionText: PropTypes.string,
-    subject: PropTypes.string,
-    topic: PropTypes.string,
-    options: PropTypes.arrayOf(
-      PropTypes.shape({
-        optionText: PropTypes.string,
-      }),
-    ),
-  }).isRequired,
-  index: PropTypes.number.isRequired,
-  selectedOptionIndex: PropTypes.oneOfType([
-    PropTypes.number,
-    PropTypes.string,
-  ]),
-  onSelect: PropTypes.func.isRequired,
-  onClear: PropTypes.func.isRequired,
-};
 
 function hasSelectedOption(value) {
   return value !== null && value !== undefined && value !== "";
 }
 
-function isSameOption(selectedOptionIndex, optionIndex) {
-  if (!hasSelectedOption(selectedOptionIndex)) return false;
-
-  return Number(selectedOptionIndex) === Number(optionIndex);
+function compactSaveLabel(status) {
+  if (status.startsWith("Saved")) return "Saved";
+  if (status === "Saving...") return "Saving…";
+  if (status.startsWith("Offline")) return "Offline";
+  if (status.startsWith("Not saved")) return "Save failed";
+  if (status.startsWith("Newer answers")) return "Save conflict";
+  return "Changes pending";
 }
-
 
 export default MockAttemptPage;

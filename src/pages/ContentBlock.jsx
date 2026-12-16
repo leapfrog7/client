@@ -1,20 +1,15 @@
 // import React from "react";
 import PropTypes from "prop-types";
+import { highlightResourceHtml } from "../util/resourceText";
 
 const ContentBlock = ({ block, searchTerm }) => {
-  const highlightText = (text, term) => {
-    if (!term || term.length < 3) return text;
-    const regex = new RegExp(`(${term})`, "gi");
-    return text.replace(regex, `<mark class="bg-yellow-200">$1</mark>`);
-  };
-
   switch (block.type) {
     case "text":
       return (
         <div
           className={`prose prose-sm md:prose-base prose-slate max-w-none mx-auto transition-colors duration-300 [&_p]:my-1 `}
           dangerouslySetInnerHTML={{
-            __html: highlightText(block.value, searchTerm),
+            __html: highlightResourceHtml(block.value, searchTerm),
           }}
         />
       );
@@ -28,7 +23,7 @@ const ContentBlock = ({ block, searchTerm }) => {
           <div
             className="prose prose-sm md:prose-base leading-relaxed text-gray-700 max-w-none [&_p]:my-1"
             dangerouslySetInnerHTML={{
-              __html: highlightText(block.value, searchTerm),
+              __html: highlightResourceHtml(block.value, searchTerm),
             }}
           />
         </div>
@@ -48,7 +43,7 @@ const ContentBlock = ({ block, searchTerm }) => {
                       dangerouslySetInnerHTML={{
                         __html:
                           typeof cell === "string"
-                            ? highlightText(cell, searchTerm)
+                            ? highlightResourceHtml(cell, searchTerm)
                             : cell,
                       }}
                     />

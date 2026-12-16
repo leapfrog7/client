@@ -1,156 +1,37 @@
-const TermsAndConditions = () => {
-  return (
-    <div className="mx-auto p-2 lg:p-4 bg-white rounded-lg ">
-      <header className="mb-6 text-center">
-        <h1 className="text-xl lg:text-3xl font-bold text-gray-900 mb-4 tracking-tight">
-          ✍️ Terms & Conditions
-        </h1>
-        <div className="w-20 h-0.5 lg:h-1 bg-blue-500 mx-auto rounded-full"></div>
-      </header>
+import PropTypes from "prop-types";
+import { Link } from "react-router-dom";
+import { coveredCycles, formatRupees, offerDraft, upgradeAmount } from "./subscription/ldceOfferDraft";
 
-      <div className="space-y-4">
-        <section>
-          <h2 className="text-lg lg:text-xl font-semibold text-gray-700 mb-3 pb-2 border-b-2 border-b-blue-300">
-            🔐 Subscription & Account Usage
-          </h2>
-          <ul className="list-disc list-inside text-gray-600 space-y-2 text-sm lg:text-base mb-10">
-            <li>
-              The subscription is issued <strong>exclusively</strong> for a
-              single mobile number and is <strong>non-transferable</strong>.
-            </li>
-            <li>
-              Sharing or distributing login credentials with others{" "}
-              <strong>violates these Terms & Conditions</strong> and may result
-              in immediate <strong>suspension</strong> or{" "}
-              <strong>termination</strong> of the account{" "}
-              <strong>without refund</strong>.
-            </li>
-            <li>
-              The platform reserves the right to monitor accounts for
-              unauthorized access or unusual activity.
-            </li>
-          </ul>
-        </section>
+const [practice, complete] = offerDraft.plans;
+const sections = [
+  ["Your account", "Use one personal account with accurate contact details. Keep your password and verification codes private. Contact us promptly about unexpected activity. We can help correct details or restore access after checking ownership."],
+  ["Trials and registration", "Creating an account or selecting a plan does not activate paid access. You may request one 24-hour trial on WhatsApp. It starts on Admin approval and includes online PYQs, topic quizzes and Current Affairs. Previous trial users and expired subscribers cannot restart a trial."],
+  ["Study plans", practice.name + " (" + formatRupees(practice.amount) + ") includes full and topic-wise previous-year questions, result PDFs, past mock practice and available mock reviews and PDFs. " + complete.name + " (" + formatRupees(complete.amount) + ") also includes Paper I and Paper II topic quizzes and Current Affairs. Prices are one-time payments. We do not renew plans automatically."],
+  ["Validity and earlier purchases", "The current plans cover " + coveredCycles + ". Access begins after verification and lasts up to 30 calendar months. Check Settings for covered cycles, announced final paper dates and expiry. We will explain changes if an exam is rescheduled, cancelled or combined.",
+    "For existing LDCE 2026 users, the original purchase terms still apply. Access for the 2025 and 2026 pair has ended. Activations from 1 December 2025 through 13 December 2026 include LDCE 2027. If your original terms or dates differ, contact us for a review."],
+  ["Payments and upgrades", "Check your account and chosen plan before paying. Use only the payment instructions provided by UnderSigned. Keep your receipt. We review valid payment proof by the end of the next working day. If a payment is missing, send the transaction reference without passwords, PINs or bank credentials.",
+    "You can upgrade an eligible " + practice.name + " plan for " + formatRupees(upgradeAmount) + " for the same cycles. Submit valid proof before expiry. The original end date stays in place. If proof arrived on time but we cannot activate the upgrade, we will arrange a refund or a credit you agree to."],
+  ["Cancellations and refunds", "Contact support with the order reference, date and reason for a cancellation or refund request. We review duplicate payments, failed activations, service problems and exceptional circumstances individually. We will explain the outcome and the timing of any approved refund. These terms preserve your rights under applicable law."],
+  ["Mock tests and results", "Anyone may take a scheduled public mock once and see their score. Detailed question review and downloads require eligible paid access. Practising a closed paper does not change the leaderboard. Save your practice result before leaving when the attempt is not stored. After expiry, available scores and summaries remain subject to account and attempt ownership checks."],
+  ["Fair use", "Use study materials and downloaded results for your own preparation. Do not share accounts, copy and resell our course, extract content in bulk or interfere with tests. We may restrict access to investigate abuse or protect other learners. Contact support if you believe a restriction is mistaken."],
+  ["Our responsibilities", "UnderSigned is an independent study service. We aim to keep purchased features available, protect account records, correct reported mistakes and communicate material interruptions. We cannot promise an exam result or uninterrupted availability. Check official UPSC notices and government publications before relying on dates, answer keys, rules or calculator results."],
+  ["Changes and support", "We will publish changes here and inform affected members of material changes. Later pricing changes do not replace the terms of an earlier purchase. For account help, a complaint or a correction, contact us using your registered details."],
+];
+const link = "inline-flex min-h-11 items-center rounded-lg bg-indigo-50 px-3 py-2 font-semibold text-us27-brand hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-600";
 
-        <section>
-          <h2 className="text-lg lg:text-xl font-semibold text-gray-700 mb-3 pb-2 border-b-2 border-b-blue-300">
-            ⛓️‍💥 Refund & Cancellation Policy
-          </h2>
-          <ul className="list-disc list-inside text-gray-600 space-y-2 text-sm lg:text-base mb-10">
-            <li>
-              All subscription payments are{" "}
-              <strong>final and non-refundable</strong>.
-            </li>
-            <li>
-              No request for refunds, cancellations, or transfers of the paid
-              amount will be entertained under any circumstances.
-            </li>
-            <li>
-              Users are encouraged to review the subscription details before
-              making a payment.
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-lg lg:text-xl font-semibold text-gray-700 mb-3 pb-2 border-b-2 border-b-blue-300">
-            📆 Subscription Validity
-          </h2>
-          <ul className="list-disc list-inside text-gray-600 space-y-2 text-sm lg:text-base mb-10">
-            <li>
-              The subscription is valid for the{" "}
-              <strong>LDCE 2026 examination</strong>.
-            </li>
-            <li>
-              If you are <strong>unsuccessful in LDCE 2026</strong>, your
-              subscription will be{" "}
-              <strong>extended automatically to cover LDCE 2027</strong> at no
-              additional cost.
-            </li>
-            <li>
-              To avail the extension, users must provide their
-              <strong> Roll Number</strong> and <strong>Date of Birth</strong>{" "}
-              for verification of results.
-            </li>
-            <li>
-              If you successfully clear LDCE 2026, the subscription will
-              conclude at that point.
-            </li>
-            <li>
-              The subscription does not carry a fixed two-year limit — it is
-              tied to your <strong>exam attempt(s)</strong> (LDCE 2026, and if
-              required, LDCE 2027).
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-lg lg:text-xl font-semibold text-gray-700 mb-3 pb-2 border-b-2 border-b-blue-300">
-            🏷️ Pricing & Changes
-          </h2>
-          <ul className="list-disc list-inside text-gray-600 space-y-2 text-sm lg:text-base mb-10">
-            <li>
-              <strong>Subscription prices</strong> are subject to change without
-              prior notice.
-            </li>
-            <li>
-              The price applicable to your purchase will be the{" "}
-              <strong>price displayed at the time of payment</strong>.
-            </li>
-            <li>
-              Any <strong>promotions, discounts, or offers</strong> are subject
-              to change or discontinuation at the discretion of the platform.
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-lg lg:text-xl font-semibold text-gray-700 mb-3 pb-2 border-b-2 border-b-blue-300">
-            😎 User Responsibilities
-          </h2>
-          <ul className="list-disc list-inside text-gray-600 space-y-2 text-sm lg:text-base mb-10">
-            <li>
-              Users must{" "}
-              <strong>
-                not engage in unauthorized distribution, reselling, or
-                commercial use
-              </strong>{" "}
-              of the platform&apos;s content.
-            </li>
-            <li>
-              Any attempt to <strong>manipulate the platform</strong>, misuse
-              services, or violate these terms may result in{" "}
-              <strong>account suspension without refund</strong>.
-            </li>
-            <li>
-              Users agree to comply with all applicable laws and regulations
-              while using the platform.
-            </li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-lg lg:text-xl font-semibold text-gray-700 mb-3 pb-2 border-b-2 border-b-blue-300">
-            🛠️ Modifications to Terms
-          </h2>
-          <ul className="list-disc list-inside text-gray-600 space-y-2 text-sm lg:text-base mb-10">
-            <li>
-              The platform <strong>reserves the right to modify</strong> these
-              Terms & Conditions at any time.
-            </li>
-            <li>
-              Continued use of the platform after changes are made constitutes{" "}
-              <strong>acceptance of the revised Terms & Conditions</strong>.
-            </li>
-            <li>
-              Users are encouraged to{" "}
-              <strong>review these terms periodically</strong> for updates.
-            </li>
-          </ul>
-        </section>
-      </div>
+export default function TermsAndConditions({ registration=false, full=false }) {
+  return <div className="min-w-0 space-y-5 text-sm leading-6 text-slate-700 [overflow-wrap:anywhere] sm:text-base sm:leading-7">
+    {(registration ? sections.slice(0,2) : sections).map(([heading,...paragraphs])=>
+      <section key={heading} className="space-y-1.5">
+        <h2 className="text-base font-semibold text-us27-brand sm:text-lg">{heading}</h2>
+        {paragraphs.map(p=><p key={p}>{p}</p>)}
+      </section>)}
+    {!registration && <a className="inline-flex min-h-11 items-center font-semibold text-us27-brand" href="mailto:leapfrog.testseries@gmail.com">leapfrog.testseries@gmail.com</a>}
+    <div className="flex flex-wrap gap-2 text-sm">
+      {!full && <Link to="/terms" target="_blank" rel="noopener noreferrer" className={link}>Full terms in a new tab</Link>}
+      <Link to="/PrivacyPolicy" target={full ? undefined : "_blank"} rel="noopener noreferrer" className={link}>Privacy Policy</Link>
+      <Link to="/subscribe" target={full ? undefined : "_blank"} rel="noopener noreferrer" className={link}>View plan terms{!full && " in a new tab"}</Link>
     </div>
-  );
-};
-
-export default TermsAndConditions;
+  </div>;
+}
+TermsAndConditions.propTypes = { registration:PropTypes.bool, full:PropTypes.bool };

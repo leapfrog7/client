@@ -1,311 +1,91 @@
-// import PropTypes from "prop-types";
-// import { FaRegBookmark, FaBookmark } from "react-icons/fa";
-// import { formatDate } from "../utils/formatDate";
-
-// const badgeClass = (type) => {
-//   switch (type) {
-//     case "PIB":
-//       return "bg-blue-50 text-blue-700 border-blue-100";
-//     case "Govt Scheme":
-//     case "GOVT_SCHEME":
-//       return "bg-emerald-50 text-emerald-700 border-emerald-100";
-//     default:
-//       return "bg-slate-50 text-slate-700 border-slate-200";
-//   }
-// };
-
-// const normalizeType = (t) => {
-//   if (t === "GOVT_SCHEME") return "Govt Scheme";
-//   if (t === "MISC") return "Misc";
-//   return t || "Misc";
-// };
-
-// const priorityPillClass = (p) => {
-//   const v = (p || "").toUpperCase();
-//   if (v === "HIGH") return "bg-amber-50 text-amber-800 border-amber-200";
-//   return "";
-// };
-
-// const AffairCard = ({ item, onOpen, onBookmark, isBookmarked }) => {
-//   const typeLabel = normalizeType(item?.type);
-//   const showHighPriority = (item?.priority || "").toUpperCase() === "HIGH";
-
-//   return (
-//     <button
-//       type="button"
-//       onClick={() => onOpen(item)}
-//       className="
-//         group w-full text-left
-//         rounded-xl border border-gray-200
-//         bg-gradient-to-b from-white to-gray-50/60
-//         p-3
-//         shadow-sm
-//         md:hover:shadow-md md:hover:-translate-y-[1px]
-//         active:translate-y-0
-//         transition
-//         focus:outline-none
-//       "
-//       aria-label={`Open: ${item?.title || "Current Affairs item"}`}
-//     >
-//       {/* Top meta row: Type / Priority (left) + Date (right) */}
-//       <div className="flex items-start justify-between gap-3">
-//         <div className="flex flex-wrap items-center gap-2">
-//           <span
-//             className={`
-//               inline-flex items-center rounded-lg border
-//               px-2 py-0.5 text-[11px] md:text-xs font-semibold
-//               ${badgeClass(typeLabel)}
-//             `}
-//           >
-//             {typeLabel}
-//           </span>
-
-//           {showHighPriority ? (
-//             <span
-//               className={`
-//                 inline-flex items-center rounded-lg border
-//                 px-2 py-0.5 text-[11px] md:text-xs font-semibold
-//                 ${priorityPillClass(item?.priority)}
-//               `}
-//               title="High priority"
-//             >
-//               HIGH
-//             </span>
-//           ) : null}
-//         </div>
-
-//         <span className="shrink-0 text-[11px] md:text-xs text-gray-500">
-//           {item?.date ? formatDate(item.date) : ""}
-//         </span>
-//       </div>
-
-//       {/* Title */}
-//       <h5
-//         className="
-//           mt-2
-//           text-sm md:text-lg
-//           font-bold
-//           text-gray-900
-//           leading-5 md:leading-7
-//           line-clamp-2
-//         "
-//       >
-//         {item?.title}
-//       </h5>
-
-//       {/* Bottom row: only Bookmark action */}
-//       <div className="mt-3 flex items-center justify-end">
-//         <button
-//           type="button"
-//           onClick={(e) => {
-//             e.stopPropagation();
-//             onBookmark?.(item);
-//           }}
-//           aria-label={isBookmarked ? "Remove bookmark" : "Add bookmark"}
-//           aria-pressed={isBookmarked}
-//           title={isBookmarked ? "Bookmarked" : "Bookmark"}
-//           className={`
-//             inline-flex items-center justify-center
-//             h-9 w-9 md:h-10 md:w-10
-//             rounded-xl border
-//             transition
-//             active:scale-95
-//             focus:outline-none
-//             ${
-//               isBookmarked
-//                 ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
-//                 : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-300"
-//             }
-//           `}
-//         >
-//           {isBookmarked ? (
-//             <FaBookmark className="text-sm md:text-base" />
-//           ) : (
-//             <FaRegBookmark className="text-sm md:text-base" />
-//           )}
-//         </button>
-//       </div>
-
-//       {/* Subtle hint (desktop only) */}
-//       <div className="hidden md:block mt-2 text-xs text-gray-400">
-//         Click to read
-//       </div>
-//     </button>
-//   );
-// };
-
-// AffairCard.propTypes = {
-//   item: PropTypes.object.isRequired,
-//   onOpen: PropTypes.func.isRequired,
-//   onBookmark: PropTypes.func,
-//   isBookmarked: PropTypes.bool,
-// };
-
-// export default AffairCard;
-
+import { useId } from "react";
 import PropTypes from "prop-types";
-import { FaRegBookmark, FaBookmark } from "react-icons/fa";
+import { Bookmark, Check, CircleCheck } from "lucide-react";
 import { formatDate } from "../utils/formatDate";
 
-const badgeClass = (type) => {
-  switch (type) {
-    case "PIB":
-      return "bg-blue-50 text-blue-700 border-blue-100";
-    case "Govt Scheme":
-    case "GOVT_SCHEME":
-      return "bg-emerald-50 text-emerald-700 border-emerald-100";
-    default:
-      return "bg-slate-50 text-slate-700 border-slate-200";
-  }
-};
+const rowAction =
+  "inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-us27-brand disabled:opacity-50 sm:px-3 ";
 
-const normalizeType = (t) => {
-  if (t === "GOVT_SCHEME") return "Govt Scheme";
-  if (t === "MISC") return "Misc";
-  return t || "Misc";
-};
-
-const priorityPillClass = (p) => {
-  const v = (p || "").toUpperCase();
-  if (v === "HIGH") return "bg-amber-50 text-amber-800 border-amber-200";
-  return "";
-};
-
-const AffairCard = ({ item, onOpen, onBookmark, isBookmarked }) => {
-  const typeLabel = normalizeType(item?.type);
-  const showHighPriority = (item?.priority || "").toUpperCase() === "HIGH";
-
+export default function AffairCard({
+  item,
+  onOpen,
+  onBookmark,
+  isBookmarked,
+  isRead,
+  onToggleRead,
+  disabled = false,
+  bookmarkDisabled = false,
+}) {
+  const readStatus = useId();
+  const source =
+    item.type === "GOVT_SCHEME" ? "Govt Scheme" : item.type === "MISC" ? "Misc" : item.type || "Misc";
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(item)}
-      className="
-        group w-full text-left
-        rounded-xl border border-gray-200
-        bg-gradient-to-b from-white to-gray-50/60
-        px-3 py-3
-        shadow-sm
-        md:hover:shadow-md md:hover:-translate-y-[1px]
-        active:translate-y-0
-        transition
-        focus:outline-none
-      "
-      aria-label={`Open: ${item?.title || "Current Affairs item"}`}
+    <article
+      data-article-id={item._id}
+      aria-label={item.title}
+      className="flex min-w-0 items-start gap-1 border-b border-slate-200 py-1.5 sm:items-center sm:gap-3 sm:py-2"
     >
-      {/* Top meta row */}
-      <div className="flex items-start justify-between gap-3">
-        {/* <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`
-              inline-flex items-center rounded-lg border
-              px-2 py-0.5 text-[11px] md:text-xs font-semibold
-              ${badgeClass(typeLabel)}
-            `}
-          >
-            {typeLabel}
-          </span>
-
-          {showHighPriority ? (
-            <span
-              className={`
-                inline-flex items-center rounded-lg border
-                px-2 py-0.5 text-[11px] md:text-xs font-semibold
-                ${priorityPillClass(item?.priority)}
-              `}
-              title="High priority"
-            >
-              HIGH
-            </span>
-          ) : null}
-        </div> */}
-
-        <span className="shrink-0 text-[11px] md:text-xs text-gray-500">
-          {item?.date ? formatDate(item.date) : ""}
-        </span>
-      </div>
-
-      {/* Title */}
-      <h5
-        className="
-          mt-2
-          text-sm md:text-lg
-          font-bold
-          text-gray-700
-          leading-5 md:leading-7
-          line-clamp-2
-        "
-      >
-        {item?.title}
-      </h5>
-
-      {/* Footer */}
-      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`
-              inline-flex items-center rounded-lg border
-              px-2 py-0.5 text-[11px] md:text-xs font-semibold
-              ${badgeClass(typeLabel)}
-            `}
-          >
-            {typeLabel}
-          </span>
-
-          {showHighPriority ? (
-            <span
-              className={`
-                inline-flex items-center rounded-lg border
-                px-2 py-0.5 text-[11px] md:text-xs font-semibold
-                ${priorityPillClass(item?.priority)}
-              `}
-              title="High priority"
-            >
-              HIGH
-            </span>
-          ) : null}
-        </div>
-        {/* <div className="inline-flex items-center gap-1 text-[11px] md:text-xs font-medium text-gray-500">
-          <span>Read more</span>
-          <FaArrowRight className="text-[10px] transition group-hover:translate-x-0.5" />
-        </div> */}
-
+      <h3 className="min-w-0 flex-1">
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onBookmark?.(item);
-          }}
+          disabled={disabled}
+          onClick={(event) => onOpen(item, event.currentTarget)}
+          aria-label={"Open: " + item.title}
+          aria-describedby={isRead ? readStatus : undefined}
+          className="block min-h-[44px] w-full min-w-0 rounded-lg py-1.5 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-us27-brand disabled:cursor-wait"
+        >
+          <span className="block break-words text-sm font-semibold leading-snug text-us27-brand [overflow-wrap:anywhere] sm:text-base">
+            {item.title}
+          </span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs leading-5 text-slate-600">
+            {item.date && <time dateTime={item.date}>{formatDate(item.date)}</time>}
+            <span>{source}</span>
+            {item.priority === "HIGH" && <span className="font-medium text-amber-800">High priority</span>}
+            {isRead && <span id={readStatus} className="inline-flex items-center gap-1 font-medium text-emerald-800 sm:sr-only">
+              <CircleCheck size={13} className="shrink-0" aria-hidden="true" /> Read
+            </span>}
+          </span>
+        </button>
+      </h3>
+      <div className="flex shrink-0 items-center">
+        <div className="hidden sm:block">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => onToggleRead(item)}
+            aria-pressed={isRead}
+            aria-label={isRead ? "Mark unread" : "Mark read"}
+            title={isRead ? "Mark unread" : "Mark read"}
+            className={rowAction + (isRead ? "text-emerald-700" : "text-slate-600")}
+          >
+            {isRead ? <CircleCheck size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
+            <span className="hidden sm:inline">{isRead ? "Read" : "Mark read"}</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          disabled={disabled || bookmarkDisabled}
+          onClick={() => onBookmark(item)}
           aria-label={isBookmarked ? "Remove bookmark" : "Add bookmark"}
           aria-pressed={isBookmarked}
-          title={isBookmarked ? "Bookmarked" : "Bookmark"}
-          className={`
-      inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5
-      text-[11px] md:text-xs font-medium transition bg-zinc-50
-      active:scale-95 focus:outline-none
-      ${
-        isBookmarked
-          ? "border-amber-700 bg-white text-amber-700 hover:bg-amber-100"
-          : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-300"
-      }
-    `}
+          title={isBookmarked ? "Remove bookmark" : "Save article"}
+          className={rowAction + (isBookmarked ? "text-us27-brand" : "text-slate-600")}
         >
-          {isBookmarked ? (
-            <FaBookmark className="text-xs md:text-sm" />
-          ) : (
-            <FaRegBookmark className="text-xs md:text-sm" />
-          )}
-          <span>Bookmark</span>
+          <Bookmark size={17} aria-hidden="true" className={isBookmarked ? "fill-current" : ""} />
+          <span className="hidden sm:inline">{isBookmarked ? "Saved" : "Save"}</span>
         </button>
       </div>
-    </button>
+    </article>
   );
-};
+}
 
 AffairCard.propTypes = {
   item: PropTypes.object.isRequired,
   onOpen: PropTypes.func.isRequired,
-  onBookmark: PropTypes.func,
+  onBookmark: PropTypes.func.isRequired,
   isBookmarked: PropTypes.bool,
+  isRead: PropTypes.bool,
+  onToggleRead: PropTypes.func.isRequired,
+  disabled: PropTypes.bool,
+  bookmarkDisabled: PropTypes.bool,
 };
-
-export default AffairCard;

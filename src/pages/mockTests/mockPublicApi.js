@@ -28,6 +28,8 @@ export const pauseAttempt = (id, answers, metadata = {}) => mockRequest("patch",
 export const submitAttempt = (id, answers, metadata = {}) => mockRequest("post", "/mocks/attempts/" + id + "/submit", { answers, ...metadata });
 export const lookupResults = () => mockRequest("post", "/mocks/attempts/results/lookup", {});
 export const getAttemptResult = id => mockRequest("post", "/mocks/attempts/" + id + "/result", {});
+export const getOfficialMockReview = (id, token, signal) => mockRequest("post", "/mocks/attempts/" + id + "/review", {},
+  { headers: { Authorization: "Bearer " + token }, signal });
 export const getLeaderboard = (id, params = {}) => mockRequest("get", "/mocks/attempts/" + id + "/leaderboard", undefined, { params });
 
 export const getAttemptClock = id => mockRequest("get", "/mocks/attempts/" + id + "/clock");

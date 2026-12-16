@@ -9,12 +9,15 @@ export default function TrialAccessControl({ user, requestConfig, onApproved, di
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   if (user.paymentMade || user.userType === "Admin") return null;
-  const hasRecord = Boolean(user.trialStartedAt || user.trialExpiresAt);
+  const automatic = user.googleTrialDecision === "granted";
+  const hasRecord = Boolean(automatic || user.trialStartedAt || user.trialExpiresAt);
+  const review = !hasRecord && user.googleTrialDecision === "review";
 
   async function approve() {
     if (inFlight.current || disabled || hasRecord) return;
     inFlight.current = true;
-    if (!window.confirm("Enable a 24-hour trial for " + (user.name || "this account") +
+    const warning = review ? "A previous Google trial may be associated with these details. Check the request first. " : "";
+    if (!window.confirm(warning + "Enable a 24-hour trial for " + (user.name || "this account") +
       "? It starts now. This does not grant paid access, and this action cannot extend a used trial.")) {
       inFlight.current = false;
       return;
@@ -41,6 +44,8 @@ export default function TrialAccessControl({ user, requestConfig, onApproved, di
   }
   return (
     <div className="mt-2 max-w-xs text-sm">
+      {automatic && <p className="font-medium text-us27-brand">Automatic Google trial</p>}
+      {review && <p className="mb-1 text-amber-900">Check for a previous trial before approval.</p>}
       {hasRecord ? (
         <p className="break-words text-slate-700">
           {user.trialExpiresAt

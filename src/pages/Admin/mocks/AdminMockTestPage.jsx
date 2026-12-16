@@ -1,3 +1,4 @@
+import { ADMIN_ACTION } from "../components/AdminUi";
 import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
@@ -115,16 +116,15 @@ function AdminMockTestsPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <MockParticipantRecovery />
-      <div className="rounded-lg border bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div className="space-y-5 min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between flex-wrap">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">
-              Mock Test Management
+            <h2 className="text-xl font-semibold text-slate-900 !font-sans break-words text-left">
+              Mock tests
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Create, publish, archive and monitor LDCE SO/PS mock tests.
+            <p className="mt-1 text-sm text-slate-500">
+              Prepare tests, manage questions and review attempts.
             </p>
           </div>
 
@@ -133,11 +133,11 @@ function AdminMockTestsPage() {
             className="inline-flex items-center justify-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
           >
             <FaPlus />
-            Create Mock Test
+            Create mock
           </Link>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
           <StatCard label="Total" value={stats.total} />
           <StatCard label="Draft" value={stats.draft} />
           <StatCard label="Published" value={stats.published} />
@@ -164,7 +164,7 @@ function AdminMockTestsPage() {
               className="inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
             >
               <FaPlus />
-              Create Mock Test
+              Create mock
             </Link>
           }
         />
@@ -172,9 +172,14 @@ function AdminMockTestsPage() {
 
       {!loading && mockTests.length ? (
         <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead className="bg-gray-50">
+          <div
+            role="region"
+            aria-label="Scrollable table"
+            tabIndex={0}
+            className="overflow-x-auto max-w-full min-w-0 overscroll-x-contain"
+          >
+            <table className="min-w-full divide-y divide-slate-200 text-sm block w-full md:table !text-xs md:!text-[13px]">
+              <thead className="bg-slate-50 hidden md:table-header-group">
                 <tr>
                   <Th>Mock Test</Th>
                   <Th>Window</Th>
@@ -185,25 +190,28 @@ function AdminMockTestsPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-slate-100 bg-white block space-y-2 md:table-row-group md:space-y-0">
                 {mockTests.map((mockTest) => (
-                  <tr key={mockTest._id} className="hover:bg-gray-50">
-                    <Td>
+                  <tr
+                    key={mockTest._id}
+                    className="hover:bg-slate-50 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left md:table-row md:rounded-none md:border-0 md:p-0"
+                  >
+                    <Td label="Mock Test" full>
                       <div>
-                        <p className="font-semibold text-gray-900">
+                        <p className="font-semibold text-slate-900">
                           {mockTest.title}
                         </p>
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-slate-500">
                           {mockTest.examName}
                         </p>
-                        <p className="mt-1 text-xs text-gray-400">
+                        <p className="mt-1 text-xs text-slate-400">
                           Stored: {getStoredStatusLabel(mockTest.status)}
                         </p>
                       </div>
                     </Td>
 
-                    <Td>
-                      <div className="space-y-1 text-xs text-gray-600">
+                    <Td label="Window">
+                      <div className="space-y-1 text-xs text-slate-600">
                         <p>
                           <span className="font-semibold">Start:</span>{" "}
                           {formatDateTime(mockTest.startAt)}
@@ -219,18 +227,18 @@ function AdminMockTestsPage() {
                       </div>
                     </Td>
 
-                    <Td>
-                      <div className="font-semibold text-gray-800">
+                    <Td label="Questions">
+                      <div className="font-semibold text-slate-800">
                         {mockTest.activeQuestionCount || 0}/
                         {mockTest.totalQuestions || 40}
                       </div>
                     </Td>
 
-                    <Td>
+                    <Td label="Status">
                       <MockStatusBadge status={mockTest.computedStatus} />
                     </Td>
 
-                    <Td>
+                    <Td label="Readiness">
                       {mockTest.isReadyToPublish ? (
                         <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
                           Ready
@@ -242,7 +250,7 @@ function AdminMockTestsPage() {
                       )}
                     </Td>
 
-                    <Td align="right">
+                    <Td label="Actions" full align="right">
                       <div className="flex flex-wrap justify-end gap-2">
                         <IconLink
                           to={`${mockTest._id}/questions`}
@@ -269,7 +277,10 @@ function AdminMockTestsPage() {
                           <button
                             type="button"
                             onClick={() => openPublishConfirm(mockTest)}
-                            className="inline-flex items-center gap-1 rounded border border-teal-200 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+                            className={
+                              ADMIN_ACTION +
+                              " inline-flex items-center gap-1 rounded border border-teal-200 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+                            }
                           >
                             <FaRocket />
                             Publish
@@ -280,7 +291,10 @@ function AdminMockTestsPage() {
                           <button
                             type="button"
                             onClick={() => openArchiveConfirm(mockTest)}
-                            className="inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            className={
+                              ADMIN_ACTION +
+                              " inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            }
                           >
                             <FaArchive />
                             Archive
@@ -296,6 +310,7 @@ function AdminMockTestsPage() {
         </div>
       ) : null}
 
+      <MockParticipantRecovery />
       <ConfirmActionModal
         open={confirmState.open}
         title={
@@ -320,11 +335,9 @@ function AdminMockTestsPage() {
 
 function StatCard({ label, value }) {
   return (
-    <div className="rounded-lg border bg-gray-50 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-bold text-gray-900">{value}</p>
+    <div className="inline-flex min-w-0 items-center gap-1.5 text-[11px] leading-5">
+      <span className="text-slate-500">{label}</span>
+      <strong className="font-semibold text-slate-900">{value}</strong>
     </div>
   );
 }
@@ -342,14 +355,18 @@ function Th({ children, align = "left" }) {
   );
 }
 
-function Td({ children, align = "left" }) {
+function Td({ children, align = "left", label, full }) {
   return (
     <td
-      className={[
-        "whitespace-nowrap px-4 py-3 align-top",
-        align === "right" ? "text-right" : "text-left",
-      ].join(" ")}
+      className={
+        "block min-w-0 [overflow-wrap:anywhere] md:table-cell md:px-4 md:py-3 md:align-top " +
+        (full ? "col-span-2 " : "") +
+        (align === "right" ? "md:text-right" : "text-left")
+      }
     >
+      <span className="mb-1 block text-[10px] font-semibold text-slate-500 md:hidden">
+        {label}
+      </span>
       {children}
     </td>
   );
@@ -360,7 +377,7 @@ function IconLink({ to, title, icon }) {
     <Link
       to={to}
       title={title}
-      className="inline-flex items-center gap-1 rounded border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+      className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
     >
       {icon}
       {title}
@@ -379,6 +396,8 @@ Th.propTypes = {
 };
 
 Td.propTypes = {
+  label: PropTypes.string,
+  full: PropTypes.bool,
   children: PropTypes.node.isRequired,
   align: PropTypes.oneOf(["left", "right"]),
 };

@@ -1,56 +1,57 @@
-import { useState } from "react";
-import PDFMerger from "../../components/pdfTools/PDFMerger";
-import PDFSplitter from "../../components/pdfTools/PDFSplitter";
-import PDFRotator from "../../components/pdfTools/PDFRotator";
-import PDFToolsCTA from "../../components/pdfTools/PDFToolsCTA";
-import AddPageNo from "../../components/pdfTools/AddPageNo";
-import ImageToPDF from "../../components/pdfTools/ImageToPDF";
-import PDFCompressor from "../../components/pdfTools/PDFCompressor";
-import PageFeedback from "../../components/PageFeedback";
+import { pageFrame } from "../../components/layout/pageFrame";
+import PdfToolChooser from "../../components/pdfTools/workspace/PdfToolChooser";
+import PdfLoadBoundary from "../../components/common/PdfLoadBoundary";
+import PdfWorkspaceSupport from "../../components/pdfTools/workspace/PdfWorkspaceSupport";
+import { lazy, Suspense, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-
-const tabs = [
-  { label: "Merge PDFs", id: "merge" },
-  { label: "Split PDF", id: "split" },
-  { label: "Rotate Pages", id: "rotate" },
-  { label: "Add Page No.", id: "addPage" },
-  { label: "Image to PDF", id: "ImageToPDF" },
-  { label: "Compress PDF", id: "compressPDF" },
-];
-
+import { ShieldCheck } from "lucide-react";
+import { PdfWorkspaceProvider } from "../../components/pdfTools/workspace/PdfWorkspaceContext";
+import {
+  PdfResults,
+  PdfWorkspaceFiles,
+  PdfOtherJob,
+} from "../../components/pdfTools/workspace/PdfWorkspaceExtras";
+import { normalizeTool } from "../../components/pdfTools/workspace/pdfWorkspaceState";
+const tools = {
+  submit: lazy(() => import("../../components/pdfTools/PDFSubmission")),
+  organize: lazy(() => import("../../components/pdfTools/PDFOrganizer")),
+  export: lazy(() => import("../../components/pdfTools/PDFToImages")),
+  watermark: lazy(() => import("../../components/pdfTools/PDFWatermark")),
+  merge: lazy(() => import("../../components/pdfTools/PDFMerger")),
+  split: lazy(() => import("../../components/pdfTools/PDFSplitter")),
+  rotate: lazy(() => import("../../components/pdfTools/PDFRotator")),
+  number: lazy(() => import("../../components/pdfTools/AddPageNo")),
+  images: lazy(() => import("../../components/pdfTools/ImageToPDF")),
+  compress: lazy(() => import("../../components/pdfTools/PDFCompressor")),
+};
 export default function PDFUtility() {
-  const [activeTab, setActiveTab] = useState("merge");
-
-  const renderActiveComponent = () => {
-    switch (activeTab) {
-      case "merge":
-        return <PDFMerger />;
-      case "split":
-        return <PDFSplitter />;
-      case "rotate":
-        return <PDFRotator />;
-      case "addPage":
-        return <AddPageNo />;
-      case "ImageToPDF":
-        return <ImageToPDF />;
-      case "compressPDF":
-        return <PDFCompressor />;
-      default:
-        return null;
-    }
-  };
-
+  const [params, setParams] = useSearchParams(),
+    active = normalizeTool(params.get("tool"));
+  const selectTool = useCallback(
+    (id, replace = false) =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set("tool", id);
+          return next;
+        },
+        { replace },
+      ),
+    [setParams],
+  );
+  const Tool = tools[active];
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
+    <main className={pageFrame + " py-4 sm:py-6"}>
       <Helmet>
         {/* Primary */}
         <title>
-          PDF Tools for eOffice (20 MB Ready) — Split, Merge, Compress, Rotate,
-          Image to PDF | UnderSigned
+          Private PDF Tools — Split, Merge, Compress, Rotate, Image to PDF |
+          UnderSigned
         </title>
         <meta
           name="description"
-          content="Free privacy-first PDF tools for government work: split PDFs by page range or auto-split into 20 MB eOffice-ready parts, merge files, compress large PDFs (rasterize & rebuild), rotate pages, and convert images to PDF. 100% client-side — nothing is uploaded; processing happens in your browser."
+          content="Free privacy-first PDF tools for government work: split PDFs by page range or auto-split to a chosen file-size limit, merge and organize pages, compress PDFs, add numbering and text watermarks, export JPG/PNG or ZIP, and convert images to PDF. Documents are processed locally; website analytics and submitted feedback are separate."
         />
         <link
           rel="canonical"
@@ -71,11 +72,11 @@ export default function PDFUtility() {
         <meta property="og:site_name" content="UnderSigned" />
         <meta
           property="og:title"
-          content="PDF Tools for eOffice (20 MB Ready) — Split, Merge, Compress, Rotate | UnderSigned"
+          content="Private PDF Tools — Split, Merge, Compress, Rotate | UnderSigned"
         />
         <meta
           property="og:description"
-          content="Split into 20 MB eOffice-ready parts, merge PDFs, compress large files, rotate pages, and convert images to PDF — all in your browser. Nothing is uploaded."
+          content="Split to a chosen file-size limit, merge PDFs, compress large files, rotate pages, and convert images to PDF — all in your browser. Nothing is uploaded."
         />
         <meta
           property="og:url"
@@ -91,11 +92,11 @@ export default function PDFUtility() {
         <meta name="twitter:card" content="summary_large_image" />
         <meta
           name="twitter:title"
-          content="PDF Tools for eOffice (20 MB Ready) — Split, Merge, Compress, Rotate"
+          content="Private PDF Tools — Split, Merge, Compress, Rotate"
         />
         <meta
           name="twitter:description"
-          content="Split into 20 MB eOffice-ready parts, merge PDFs, compress, rotate, and convert images to PDF — 100% client-side."
+          content="Split to a chosen file-size limit, merge PDFs, compress, rotate, and convert images to PDF — 100% client-side."
         />
         <meta
           name="twitter:image"
@@ -117,8 +118,8 @@ export default function PDFUtility() {
         "@type": "WebPage",
         "@id": "https://undersigned.in/pages/public/pdf-utility#webpage",
         "url": "https://undersigned.in/pages/public/pdf-utility",
-        "name": "PDF Tools for eOffice (20 MB Ready)",
-        "description": "Client-side PDF tools to split into 20 MB eOffice-ready parts, merge, compress, rotate, and convert images to PDF. Nothing is uploaded; processing happens in your browser.",
+        "name": "Private PDF Tools",
+        "description": "Client-side PDF tools to split to a chosen file-size limit, merge, compress, rotate, and convert images to PDF. Nothing is uploaded; processing happens in your browser.",
         "isPartOf": { "@id": "https://undersigned.in/#website" }
       },
       {
@@ -134,49 +135,49 @@ export default function PDFUtility() {
   `}</script>
       </Helmet>
 
-      <h1 className="text-xl sm:text-2xl font-bold text-center mb-2 text-slate-700 ">
-        🛠️ Secure & Private PDF Tools
-      </h1>
-      <p className="text-center text-sm md:text-base text-gray-600  mb-6 max-w-2xl mx-auto">
-        Developed with the unique needs of{" "}
-        <span className="font-medium">Government Employees</span> in mind, by
-        processing everything entirely on your device — with{" "}
-        <span className="font-medium">no data ever uploaded</span> to our
-        servers.
-      </p>
-      <p className="text-center text-sm sm:text-base font-medium text-gray-400  mb-3">
-        --- Select a PDF Tool to Get Started ---
-      </p>
-
-      {/* --- MODIFIED: Tabs Container with Wrapping --- */}
-      <div className="border-b border-gray-200  pb-4">
-        <div className="flex flex-wrap justify-center gap-x-2 gap-y-3 sm:gap-x-4">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              // flex-shrink-0 is no longer needed as we WANT items to wrap
-              className={`px-3 sm:px-4 py-2 text-sm sm:text-base font-medium rounded-lg border-2 transition-colors duration-200 ease-in-out focus:outline-none ${
-                activeTab === tab.id
-                  ? "border-blue-600 bg-blue-50 text-blue-700 "
-                  : "border-transparent bg-gray-100 text-gray-500 hover:bg-gray-200 "
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="!font-sans !text-2xl font-bold tracking-tight text-slate-900 lg:!text-3xl">
+            PDF tools
+          </h1>
+          <p className="mt-1 text-sm md:text-base leading-5 text-slate-500">
+            Choose files, adjust settings and download. Your documents stay on
+            this device.
+          </p>
         </div>
-      </div>
-
-      {/* --- Content Area --- */}
-      <div className="bg-white  rounded-lg shadow-md p-4 sm:p-6">
-        {renderActiveComponent()}
-      </div>
-      <PageFeedback pageSlug="/pdfTools" />
-      {/* --- CTA Section --- */}
-      <div className="max-w-5xl mx-auto py-8 sm:py-12 space-y-6">
-        <PDFToolsCTA />
-      </div>
-    </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs md:text-sm font-medium text-emerald-800">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          No document uploads
+        </span>
+      </header>
+      <PdfWorkspaceProvider activeTool={active} onSelectTool={selectTool}>
+        <PdfToolChooser />
+        <PdfOtherJob />
+        <div
+          role="region"
+          id={"pdf-panel-" + active}
+          aria-label="Selected PDF tool"
+          className="min-w-0"
+        >
+          <PdfLoadBoundary resetKey={active}>
+            <Suspense
+              fallback={
+                <p
+                  role="status"
+                  className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500"
+                >
+                  Loading tool…
+                </p>
+              }
+            >
+              <Tool />
+            </Suspense>
+          </PdfLoadBoundary>
+        </div>
+        <PdfResults />
+        <PdfWorkspaceFiles />
+      </PdfWorkspaceProvider>
+      <PdfWorkspaceSupport />
+    </main>
   );
 }

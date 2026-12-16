@@ -1,3 +1,4 @@
+import { pageFrame } from "../../../components/layout/pageFrame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import TaskList from "../../../components/taskTracker/TaskList";
@@ -494,7 +495,7 @@ export default function TaskTrackerHome() {
 
   return (
     <div
-      className="w-full min-h-0 overflow-hidden flex flex-col mb-8"
+      className={pageFrame + " min-h-0 overflow-hidden flex flex-col mb-8"}
       style={{ height: "calc(100dvh)" }} // keep your number, layout now won’t clip
     >
       <Helmet>

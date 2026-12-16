@@ -1,120 +1,90 @@
-// src/utils/pdfCompression/rasterCompress.js
-import { PDFDocument } from "pdf-lib";
+import { loadPdfLibrary } from "../pdfTools/pdfPreviewService";
 import {
-  pdfjsLib,
-  ensurePdfJsWorker,
-} from "../../components/pdfTools/pdfjsSetup";
+  PDF_LIMITS,
+  abortable,
+  throwIfCancelled,
+  inputError,
+} from "../pdfTools/pdfRuntime";
 
-const clampQuality = (q) => Math.min(0.95, Math.max(0.35, q));
-
-function toGray(ctx, w, h) {
-  const img = ctx.getImageData(0, 0, w, h);
-  const d = img.data;
-
-  for (let p = 0; p < d.length; p += 4) {
-    const y = (d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114) | 0;
-    d[p] = y;
-    d[p + 1] = y;
-    d[p + 2] = y;
-  }
-
-  ctx.putImageData(img, 0, 0);
-}
-
-function canvasToJpgBytes(canvas, quality) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      async (blob) => {
-        if (!blob) {
-          reject(new Error("jpeg-conversion-failed"));
-          return;
-        }
-
-        try {
-          const buf = await blob.arrayBuffer();
-          resolve(new Uint8Array(buf));
-        } catch (err) {
-          reject(err);
-        }
-      },
-      "image/jpeg",
-      clampQuality(quality),
-    );
-  });
-}
-
-export async function rasterCompressPdf({
-  inputBytes,
-  dpi = 120,
-  quality = 0.55,
-  grayscale = false,
-  onProgress,
-  cancelRef,
+// PDF.js parses/renders with its worker; one bounded canvas streams JPEGs to the assembly worker.
+export async function streamRasterPages({
+  file,
+  count,
+  signal,
+  onPage,
+  onProgress = () => {},
 }) {
-  ensurePdfJsWorker();
-
-  const loadingTask = pdfjsLib.getDocument({ data: inputBytes.slice(0) });
-  const pdf = await loadingTask.promise;
-  const out = await PDFDocument.create();
-
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: grayscale });
-
-  if (!ctx) {
-    throw new Error("canvas-context-unavailable");
-  }
-
+  throwIfCancelled(signal);
+  const lib = await loadPdfLibrary();
+  throwIfCancelled(signal);
+  const url = URL.createObjectURL(file),
+    task = lib.getDocument({ url }),
+    canvas = document.createElement("canvas");
+  let rendering = null;
+  const abort = () => {
+    rendering?.cancel();
+    task.destroy().catch(() => {});
+  };
+  signal?.addEventListener("abort", abort, { once: true });
   try {
-    for (let i = 1; i <= pdf.numPages; i += 1) {
-      if (cancelRef?.current?.cancel) throw new Error("cancelled");
-
-      const page = await pdf.getPage(i);
-      const vp = page.getViewport({ scale: dpi / 72 });
-
-      const pixelWidth = Math.max(1, Math.floor(vp.width));
-      const pixelHeight = Math.max(1, Math.floor(vp.height));
-
-      canvas.width = pixelWidth;
-      canvas.height = pixelHeight;
-      ctx.clearRect(0, 0, pixelWidth, pixelHeight);
-
-      const renderTask = page.render({
-        canvasContext: ctx,
-        viewport: vp,
+    const pdf = await abortable(task.promise, signal);
+    if (pdf.numPages !== count) throw new Error("The page count changed.");
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context)
+      throw inputError("Image compression is not available in this browser.");
+    for (let index = 0; index < count; index++) {
+      throwIfCancelled(signal);
+      const page = await abortable(pdf.getPage(index + 1), signal),
+        viewport = page.getViewport({ scale: 120 / 72, rotation: 0 });
+      const width = Math.ceil(viewport.width),
+        height = Math.ceil(viewport.height);
+      if (
+        width * height > PDF_LIMITS.renderPixels ||
+        width > 8192 ||
+        height > 8192
+      )
+        throw inputError(
+          "A page is too large for image compression on this device. Use Preserve text or split the document.",
+        );
+      canvas.width = width;
+      canvas.height = height;
+      onProgress({
+        stage: "Creating image copy · page " + (index + 1) + " of " + count,
+        percent: 10 + Math.round((index / count) * 85),
       });
-      await renderTask.promise;
-
-      if (grayscale) {
-        toGray(ctx, pixelWidth, pixelHeight);
-      }
-
-      const jpgBytes = await canvasToJpgBytes(canvas, quality);
-      const jpg = await out.embedJpg(jpgBytes);
-
-      const outPage = out.addPage([vp.width, vp.height]);
-      outPage.drawImage(jpg, {
-        x: 0,
-        y: 0,
-        width: vp.width,
-        height: vp.height,
+      rendering = page.render({
+        canvasContext: context,
+        viewport,
+        background: "rgb(255,255,255)",
       });
-
-      if (onProgress) {
-        onProgress(i, pdf.numPages);
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      }
+      await abortable(rendering.promise, signal);
+      rendering = null;
+      const blob = await abortable(
+        new Promise((resolve, reject) =>
+          canvas.toBlob(
+            (value) =>
+              value
+                ? resolve(value)
+                : reject(new Error("Image conversion failed.")),
+            "image/jpeg",
+            0.55,
+          ),
+        ),
+        signal,
+      );
+      const bytes = new Uint8Array(await abortable(blob.arrayBuffer(), signal));
+      const result = await onPage(index, bytes);
+      page.cleanup();
+      if (result.stop) break;
+      await new Promise((resolve) => setTimeout(resolve, 0));
     }
-
-    const bytes = await out.save({ useObjectStreams: true });
-    return new Uint8Array(bytes);
   } finally {
+    signal?.removeEventListener("abort", abort);
+    rendering?.cancel();
     canvas.width = 1;
     canvas.height = 1;
-
-    try {
-      await loadingTask.destroy();
-    } catch {
-      // ignore
-    }
+    URL.revokeObjectURL(url);
+    const cleanup = task.destroy().catch(() => {});
+    if (!signal?.aborted) await cleanup;
   }
 }

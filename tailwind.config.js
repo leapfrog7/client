@@ -11,6 +11,15 @@ export default {
   theme: {
     extend: {
       colors: {
+        // P2A: opt-in semantic roles; existing utility meanings remain unchanged.
+        us27: {
+          brand: "#16075a",
+          accent: "#fde047", // Provisional light yellow from yellow-300.
+          surface: "#ffffff",
+          ink: "#0f172a",
+          muted: "#475569",
+          line: "#cbd5e1",
+        },
         customPink: "#BE185D",
         customBlue: "#16075a",
         customEmerald: "#047857",
@@ -27,6 +36,7 @@ export default {
         },
       },
       fontFamily: {
+        us27: ["Arial", "Helvetica", "sans-serif"],
         custom: ["Montserrat", "sans-serif"],
       },
       boxShadow: {

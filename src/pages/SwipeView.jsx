@@ -1,14 +1,10 @@
 // import React from "react";
 import PropTypes from "prop-types";
+import { highlightResourceHtml } from "../util/resourceText";
+import ResourceMatch from "./ResourceMatch";
 import { useEffect, useRef } from "react";
 import { MdExitToApp } from "react-icons/md";
 import { BsMoonStars, BsSun } from "react-icons/bs";
-
-const highlightText = (text, term) => {
-  if (!term || term.length < 3) return text;
-  const regex = new RegExp(`(${term})`, "gi");
-  return text.replace(regex, `<mark class="bg-yellow-200">$1</mark>`);
-};
 
 const SwipeView = ({ sections, searchTerm, startIndex = 0, nightMode }) => {
   const containerRef = useRef(null);
@@ -52,24 +48,17 @@ const SwipeView = ({ sections, searchTerm, startIndex = 0, nightMode }) => {
                     : "bg-slate-50 text-slate-700"
                 }`}
               >
-                <p
-                  className="text-lg font-semibold"
-                  dangerouslySetInnerHTML={{
-                    __html: highlightText(
-                      `${section.ruleNumber} – ${section.ruleTitle}`,
-                      searchTerm
-                    ),
-                  }}
-                />
+                <p className="text-lg font-semibold">
+                  <ResourceMatch text={[section.ruleNumber, section.ruleTitle].filter(Boolean).join(" – ")} term={searchTerm} />
+                </p>
                 {section.chapterTitle && (
                   <p
                     className={`text-base italic font-semibold tracking-wide ${
                       nightMode ? "text-cyan-300" : "text-cyan-700"
                     }`}
-                    dangerouslySetInnerHTML={{
-                      __html: highlightText(section.chapterTitle, searchTerm),
-                    }}
-                  />
+                  >
+                    <ResourceMatch text={section.chapterTitle} term={searchTerm} />
+                  </p>
                 )}
               </div>
 
@@ -79,7 +68,7 @@ const SwipeView = ({ sections, searchTerm, startIndex = 0, nightMode }) => {
                   nightMode ? "text-gray-200" : "text-gray-700"
                 }`}
               >
-                {section.contentBlocks.map((block, bIdx) => {
+                {section.contentBlocks?.map((block, bIdx) => {
                   if (block.type === "text" || block.type === "note") {
                     if (block.type === "text") {
                       return (
@@ -89,7 +78,7 @@ const SwipeView = ({ sections, searchTerm, startIndex = 0, nightMode }) => {
                             nightMode ? "prose-invert" : ""
                           }`}
                           dangerouslySetInnerHTML={{
-                            __html: highlightText(block.value, searchTerm),
+                            __html: highlightResourceHtml(block.value, searchTerm),
                           }}
                         />
                       );
@@ -105,7 +94,7 @@ const SwipeView = ({ sections, searchTerm, startIndex = 0, nightMode }) => {
                               : "bg-yellow-50 border-yellow-400 text-yellow-800"
                           }`}
                           dangerouslySetInnerHTML={{
-                            __html: highlightText(block.value, searchTerm),
+                            __html: highlightResourceHtml(block.value, searchTerm),
                           }}
                         />
                       );
@@ -147,7 +136,7 @@ const SwipeView = ({ sections, searchTerm, startIndex = 0, nightMode }) => {
                                         : "border-gray-300"
                                     }`}
                                   >
-                                    {cell}
+                                    {typeof cell === "string" ? <ResourceMatch text={cell} term={searchTerm} /> : cell}
                                   </td>
                                 ))}
                               </tr>

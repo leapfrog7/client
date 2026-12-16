@@ -1,146 +1,187 @@
-import { FiBriefcase } from "react-icons/fi";
-import { FaGavel, FaQuestionCircle, FaBook, FaSearch } from "react-icons/fa";
-import { LuFileSearch } from "react-icons/lu";
-import { GiReceiveMoney } from "react-icons/gi";
-import { GrGroup } from "react-icons/gr";
-import { SlCalender } from "react-icons/sl";
-import { MdOutlineHandshake } from "react-icons/md";
-import { FaPersonCane, FaPenNib } from "react-icons/fa6";
-import { GiPayMoney } from "react-icons/gi";
-import { TbReportSearch } from "react-icons/tb";
-import { IoNewspaperOutline, IoFolderOpenOutline } from "react-icons/io5";
-import { TfiAgenda } from "react-icons/tfi";
-import { HiOutlineBanknotes } from "react-icons/hi2";
-import { LiaHandsHelpingSolid } from "react-icons/lia";
+import {
+  Banknote,
+  BookOpen,
+  BookText,
+  BriefcaseBusiness,
+  CalendarDays,
+  ChartNoAxesCombined,
+  ClipboardCheck,
+  Coins,
+  FileSearch,
+  FolderOpen,
+  HandHeart,
+  Handshake,
+  Landmark,
+  ListChecks,
+  Luggage,
+  NotebookText,
+  Newspaper,
+  PiggyBank,
+  ReceiptText,
+  Route,
+  Search,
+  UsersRound,
+  Wallet,
+} from "lucide-react";
+import { LuFileSearch, LuNotebookText } from "react-icons/lu";
+import { FaPenNib } from "react-icons/fa6";
 import { AiOutlineAppstoreAdd } from "react-icons/ai";
 import { CiHospital1 } from "react-icons/ci";
-// import { GiTakeMyMoney } from "react-icons/gi";
 import { VscTable } from "react-icons/vsc";
-import { LuNotebookText } from "react-icons/lu";
-import { MdModeOfTravel } from "react-icons/md";
 import { TbInvoice } from "react-icons/tb";
-import { TbPigMoney } from "react-icons/tb";
 import { GoTasklist } from "react-icons/go";
-import { VscSettings } from "react-icons/vsc";
-import { LuMapPinHouse } from "react-icons/lu";
 
 export const navItems = [
   {
+    id: "paper-i",
     label: "Paper I",
     path: null,
-    icon: IoNewspaperOutline,
+    icon: NotebookText,
     submenu: [
       {
+        id: "paper-i-constitution",
         label: "Constitution",
         path: "/pages/quiz/paper-i/Constitution",
-        icon: FaGavel,
+        icon: Landmark,
       },
       {
+        id: "paper-i-rti-act",
         label: "RTI Act",
         path: "/pages/quiz/paper-i/rti-act",
-        icon: LuFileSearch,
+        icon: FileSearch,
       },
       {
-        label: "DFPR",
-        path: "/pages/quiz/paper-i/dfpr-2024",
-        icon: GiReceiveMoney,
-      },
-      {
+        id: "paper-i-parliamentary-procedure",
         label: "Parliamentary Procedure",
         path: "/pages/quiz/paper-i/parliamentary-procedure",
-        icon: GrGroup,
+        icon: UsersRound,
       },
       {
+        id: "paper-i-aobr",
         label: "AoBR",
         path: null,
-        icon: IoFolderOpenOutline, // You can choose an appropriate icon
+        icon: FolderOpen,
         submenu: [
           {
+            id: "paper-i-aobr-aobr-quiz",
             label: "AoBR Quiz",
             path: "/pages/quiz/paper-i/AoBR",
-            icon: FaQuestionCircle,
+            icon: ListChecks,
           },
           {
+            id: "paper-i-aobr-aobr-full",
             label: "AoBR Full",
             path: "/pages/aobr/complete",
-            icon: FaBook,
+            icon: BookOpen,
           },
           {
+            id: "paper-i-aobr-aobr-lookup",
             label: "AoBR Lookup",
             path: "/pages/aobr/lookup",
-            icon: FaSearch,
+            icon: Search,
           },
         ],
       },
 
       {
+        id: "paper-i-economy",
         label: "Economy",
         path: "/pages/quiz/paper-i/CA_Economy",
-        icon: HiOutlineBanknotes,
+        icon: ChartNoAxesCombined,
       },
 
       {
+        id: "paper-i-govt-schemes",
         label: "Govt. Schemes",
         path: "/pages/quiz/paper-i/CA_Schemes",
-        icon: LiaHandsHelpingSolid,
+        icon: HandHeart,
+      },
+
+      {
+        id: "paper-i-current-affairs",
+        label: "Current Affairs",
+        path: "/pages/current_affairs",
+        icon: Newspaper,
       },
     ],
   },
   {
+    id: "paper-ii",
     label: "Paper II",
     path: null,
-    icon: IoNewspaperOutline,
+    icon: NotebookText,
     submenu: [
       {
+        id: "paper-ii-leave-rules",
         label: "Leave Rules",
         path: "/pages/quiz/paper-ii/leave-rules",
-        icon: SlCalender,
+        icon: CalendarDays,
       },
       {
+        id: "paper-ii-ccs-cca-rules",
         label: "CCS CCA Rules",
         path: "/pages/quiz/paper-ii/ccs-cca-rules",
-        icon: TbReportSearch,
+        icon: ClipboardCheck,
       },
       {
+        id: "paper-ii-pension-rules",
         label: "Pension Rules",
         path: "/pages/quiz/paper-ii/pension-rules",
-        icon: FaPersonCane,
+        icon: PiggyBank,
       },
       {
+        id: "paper-ii-conduct-rules",
         label: "Conduct Rules",
         path: "/pages/quiz/paper-ii/conduct-rules",
-        icon: MdOutlineHandshake,
+        icon: Handshake,
       },
-      { label: "GFR", path: "/pages/quiz/paper-ii/gfr", icon: GiPayMoney },
       {
+        id: "paper-ii-gfr",
+        label: "GFR",
+        path: "/pages/quiz/paper-ii/gfr",
+        icon: ReceiptText,
+      },
+      {
+        id: "paper-ii-dfpr",
+        label: "DFPR",
+        path: "/pages/quiz/paper-i/dfpr-2024",
+        icon: Banknote,
+      },
+      {
+        id: "paper-ii-office-procedure",
         label: "Office Procedure",
         path: "/pages/quiz/paper-ii/csmop",
-        icon: FiBriefcase,
+        icon: BriefcaseBusiness,
       },
       {
+        id: "paper-ii-fr",
         label: "FR",
         path: "/pages/quiz/paper-ii/fr_sr",
-        icon: TfiAgenda,
+        icon: BookText,
       },
       {
+        id: "paper-ii-ta-rules",
         label: "TA Rules",
         path: "/pages/quiz/paper-ii/ta_rules",
-        icon: MdModeOfTravel,
+        icon: Route,
       },
       {
+        id: "paper-ii-nps-rules",
         label: "NPS Rules",
         path: "/pages/quiz/paper-ii/nps-rules",
-        icon: TbPigMoney,
+        icon: Wallet,
       },
       {
+        id: "paper-ii-allowances",
         label: "Allowances",
         path: "/pages/quiz/paper-ii/allowances",
-        icon: VscSettings,
+        icon: Coins,
       },
       {
+        id: "paper-ii-ltc-rules",
         label: "LTC Rules",
         path: "/pages/quiz/paper-ii/ltc",
-        icon: LuMapPinHouse,
+        icon: Luggage,
       },
     ],
   },
@@ -151,6 +192,7 @@ export const navItems = [
   //   icon: FiUserPlus,
   // },
   {
+    id: "utilities",
     label: "Utilities",
     path: null,
     icon: AiOutlineAppstoreAdd, // You can change the icon to something else if you'd like
@@ -161,31 +203,37 @@ export const navItems = [
       //   icon: GiTakeMyMoney, // Matching your Economy icon style
       // },
       {
+        id: "utilities-cghs-units",
         label: "CGHS Units",
         path: "/pages/public/cghs-units",
         icon: CiHospital1, // Matching your Economy icon style
       },
       {
+        id: "utilities-cghs-rates",
         label: "CGHS Rates",
         path: "/pages/public/cghs-rates",
         icon: TbInvoice, // Matching your Economy icon style
       },
       {
+        id: "utilities-pay-matrix",
         label: "Pay Matrix",
         path: "/pages/public/7thCPC-paymatrix",
         icon: VscTable, // Matching your Economy icon style
       },
       {
+        id: "utilities-pdf-tools",
         label: "PDF Tools",
         path: "/pages/public/pdf-utility", // 👈 NEW ENTRY
         icon: LuFileSearch, // You can change this to any relevant icon
       },
       {
+        id: "utilities-task-manager",
         label: "Task Manager",
         path: "/pages/tools/task-tracker", // 👈 NEW ENTRY
         icon: GoTasklist, // You can change this to any relevant icon
       },
       {
+        id: "utilities-drafting-studio",
         label: "Drafting Studio",
         path: "/pages/tools/drafting",
         icon: FaPenNib,
@@ -193,6 +241,7 @@ export const navItems = [
     ],
   },
   {
+    id: "resources",
     label: "Resources",
     path: "/pages/public/resources",
     icon: LuNotebookText,

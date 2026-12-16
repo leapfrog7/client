@@ -1,3 +1,4 @@
+import { ADMIN_ACTION, ADMIN_SELECT } from "../components/AdminUi";
 import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useParams } from "react-router-dom";
@@ -86,11 +87,11 @@ function MockAttemptsPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div className="space-y-5 min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between flex-wrap">
         <Link
           to="/adminDashboard/mocks"
-          className="inline-flex w-fit items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          className="inline-flex w-fit items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <FaArrowLeft />
           Back to Mock Tests
@@ -100,7 +101,10 @@ function MockAttemptsPage() {
           type="button"
           onClick={() => loadData({ silent: true })}
           disabled={refreshing}
-          className="inline-flex w-fit items-center justify-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className={
+            ADMIN_ACTION +
+            " inline-flex w-fit items-center justify-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+          }
         >
           <FaSync className={refreshing ? "animate-spin" : ""} />
           {refreshing ? "Refreshing..." : "Refresh"}
@@ -110,7 +114,7 @@ function MockAttemptsPage() {
       <MockInfoCard mockTest={mockTest} />
 
       {summary ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
           <StatCard
             label="Total Attempts"
             value={summary.participation?.totalAttempts || 0}
@@ -166,12 +170,12 @@ function MockAttemptsPage() {
       ) : null}
 
       <div className="rounded-lg border bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between flex-wrap">
           <div>
-            <h3 className="text-base font-semibold text-gray-900">
+            <h3 className="text-base font-semibold text-slate-900 !font-sans break-words">
               {filteredLabel}
             </h3>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-slate-500">
               Review participant attempts, scores and completion status.
             </p>
           </div>
@@ -179,7 +183,10 @@ function MockAttemptsPage() {
           <select
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 md:w-56"
+            className={
+              ADMIN_SELECT +
+              " w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500 md:w-56"
+            }
           >
             <option value="">All statuses</option>
             <option value="in_progress">In Progress</option>
@@ -200,9 +207,14 @@ function MockAttemptsPage() {
 
       {attempts.length ? (
         <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead className="bg-gray-50">
+          <div
+            role="region"
+            aria-label="Scrollable table"
+            tabIndex={0}
+            className="overflow-x-auto max-w-full min-w-0 overscroll-x-contain"
+          >
+            <table className="min-w-full divide-y divide-slate-200 text-sm block w-full md:table !text-xs md:!text-[13px]">
+              <thead className="bg-slate-50 hidden md:table-header-group">
                 <tr>
                   <Th>#</Th>
                   <Th>Participant</Th>
@@ -215,49 +227,56 @@ function MockAttemptsPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-slate-100 bg-white block space-y-2 md:table-row-group md:space-y-0">
                 {attempts.map((attempt, index) => (
-                  <tr key={attempt.attemptId} className="hover:bg-gray-50">
-                    <Td>{index + 1}</Td>
+                  <tr
+                    key={attempt.attemptId}
+                    className="hover:bg-slate-50 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left md:table-row md:rounded-none md:border-0 md:p-0"
+                  >
+                    <Td label="#" full>
+                      {index + 1}
+                    </Td>
 
-                    <Td>
-                      <p className="font-semibold text-gray-900">
+                    <Td label="Participant">
+                      <p className="font-semibold text-slate-900">
                         {attempt.username || "-"}
                       </p>
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         {attempt.mobileMasked || ""}
                       </p>
                     </Td>
 
-                    <Td>
+                    <Td label="Status">
                       <AttemptStatusBadge status={attempt.status} />
                     </Td>
 
-                    <Td>
-                      <p className="font-bold text-gray-900">
+                    <Td label="Score">
+                      <p className="font-bold text-slate-900">
                         {formatScore(attempt.score)}
                       </p>
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         Accuracy: {formatAccuracy(attempt.accuracy)}
                       </p>
                     </Td>
 
-                    <Td>
-                      <div className="space-y-1 text-xs text-gray-600">
+                    <Td label="Breakup">
+                      <div className="space-y-1 text-xs text-slate-600">
                         <p>Correct: {attempt.correctCount || 0}</p>
                         <p>Wrong: {attempt.wrongCount || 0}</p>
                         <p>Unattempted: {attempt.unattemptedCount || 0}</p>
                       </div>
                     </Td>
 
-                    <Td>{formatDuration(attempt.usedSeconds)}</Td>
+                    <Td label="Time">{formatDuration(attempt.usedSeconds)}</Td>
 
-                    <Td>{formatDateTime(attempt.submittedAt)}</Td>
+                    <Td label="Submitted">
+                      {formatDateTime(attempt.submittedAt)}
+                    </Td>
 
-                    <Td align="right">
+                    <Td label="Action" full align="right">
                       <Link
                         to={`/adminDashboard/mocks/${mockTestId}/attempts/${attempt.attemptId}`}
-                        className="inline-flex items-center gap-1 rounded border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                       >
                         <FaEye />
                         View
@@ -274,23 +293,11 @@ function MockAttemptsPage() {
   );
 }
 
-function StatCard({ label, value, tone = "gray" }) {
-  const toneClasses = {
-    gray: "bg-gray-50 text-gray-900",
-    green: "bg-green-50 text-green-800",
-    blue: "bg-blue-50 text-blue-800",
-    amber: "bg-amber-50 text-amber-800",
-    red: "bg-red-50 text-red-800",
-  };
-
+function StatCard({ label, value }) {
   return (
-    <div
-      className={`rounded-lg border p-4 ${toneClasses[tone] || toneClasses.gray}`}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+    <div className="inline-flex min-w-0 items-center gap-1.5 text-[11px] leading-5">
+      <span className="text-slate-500">{label}</span>
+      <strong className="font-semibold text-slate-900">{value}</strong>
     </div>
   );
 }
@@ -308,14 +315,18 @@ function Th({ children, align = "left" }) {
   );
 }
 
-function Td({ children, align = "left" }) {
+function Td({ children, align = "left", label, full }) {
   return (
     <td
-      className={[
-        "whitespace-nowrap px-4 py-3 align-top",
-        align === "right" ? "text-right" : "text-left",
-      ].join(" ")}
+      className={
+        "block min-w-0 [overflow-wrap:anywhere] md:table-cell md:px-4 md:py-3 md:align-top " +
+        (full ? "col-span-2 " : "") +
+        (align === "right" ? "md:text-right" : "text-left")
+      }
     >
+      <span className="mb-1 block text-[10px] font-semibold text-slate-500 md:hidden">
+        {label}
+      </span>
       {children}
     </td>
   );
@@ -333,6 +344,8 @@ Th.propTypes = {
 };
 
 Td.propTypes = {
+  label: PropTypes.string,
+  full: PropTypes.bool,
   children: PropTypes.node.isRequired,
   align: PropTypes.oneOf(["left", "right"]),
 };

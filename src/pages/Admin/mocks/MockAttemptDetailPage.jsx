@@ -1,3 +1,4 @@
+import { ADMIN_ACTION, ADMIN_INPUT } from "../components/AdminUi";
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useParams } from "react-router-dom";
@@ -93,11 +94,11 @@ function MockAttemptDetailPage() {
   const review = Array.isArray(detail?.review) ? detail.review : [];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div className="space-y-5 min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between flex-wrap">
         <Link
           to={`/adminDashboard/mocks/${mockTestId}/attempts`}
-          className="inline-flex w-fit items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          className="inline-flex w-fit items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <FaArrowLeft />
           Back to Attempts
@@ -108,7 +109,10 @@ function MockAttemptDetailPage() {
             <button
               type="button"
               onClick={() => setConfirmState({ open: true, type: "restore" })}
-              className="inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+              className={
+                ADMIN_ACTION +
+                " inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+              }
             >
               <FaUndo />
               Restore Attempt
@@ -119,7 +123,10 @@ function MockAttemptDetailPage() {
               onClick={() =>
                 setConfirmState({ open: true, type: "disqualify" })
               }
-              className="inline-flex items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              className={
+                ADMIN_ACTION +
+                " inline-flex items-center gap-2 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+              }
             >
               <FaBan />
               Disqualify
@@ -135,15 +142,15 @@ function MockAttemptDetailPage() {
       ) : null}
 
       <div className="rounded-lg border bg-white p-5 shadow-sm">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between flex-wrap">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">
+            <h2 className="text-xl font-semibold text-slate-900 !font-sans break-words text-left">
               {attempt?.username || "Participant"}
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-slate-500">
               {attempt?.mobileMasked || ""}
             </p>
-            <p className="mt-2 text-sm font-medium text-gray-700">
+            <p className="mt-2 text-sm font-medium text-slate-700">
               {mockTest?.title || "Mock Test"}
             </p>
           </div>
@@ -194,7 +201,9 @@ function MockAttemptDetailPage() {
       </div>
 
       <div className="rounded-lg border bg-white p-5 shadow-sm">
-        <h3 className="text-lg font-semibold text-gray-900">Answer Review</h3>
+        <h3 className="text-lg font-semibold text-slate-900 !font-sans break-words">
+          Answer Review
+        </h3>
 
         <div className="mt-5 space-y-4">
           {review.map((item, index) => (
@@ -231,14 +240,18 @@ function MockAttemptDetailPage() {
       {confirmState.open && confirmState.type === "disqualify" ? (
         <div className="fixed inset-x-0 bottom-6 z-[60] mx-auto w-full max-w-md px-4">
           <div className="rounded-lg border bg-white p-4 shadow-xl">
-            <label className="text-sm font-semibold text-gray-700">
+            <label className="text-sm font-semibold text-slate-700">
               Reason
             </label>
             <textarea
+              aria-label="Reason"
               rows={3}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              className={
+                ADMIN_INPUT +
+                " mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500 leading-6"
+              }
               placeholder="Optional reason for disqualification"
             />
           </div>
@@ -251,10 +264,10 @@ function MockAttemptDetailPage() {
 function InfoItem({ label, value }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
         {label}
       </p>
-      <p className="mt-1 text-sm font-bold text-gray-900">{value || "-"}</p>
+      <p className="mt-1 text-sm font-bold text-slate-900">{value || "-"}</p>
     </div>
   );
 }
@@ -275,14 +288,14 @@ function ReviewCard({ item, index }) {
   const isCorrect = !isUnattempted && selectedIndex === correctIndex;
 
   return (
-    <div className="rounded-lg border border-gray-200 p-4">
+    <div className="rounded-lg border border-slate-200 p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
           Q{index + 1}
         </span>
 
         {isUnattempted ? (
-          <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
             Unattempted
           </span>
         ) : isCorrect ? (
@@ -308,7 +321,7 @@ function ReviewCard({ item, index }) {
         ) : null}
       </div>
 
-      <p className="whitespace-pre-wrap text-sm font-semibold leading-6 text-gray-900">
+      <p className="whitespace-pre-wrap text-sm font-semibold leading-6 text-slate-900">
         {question?.questionText}
       </p>
 

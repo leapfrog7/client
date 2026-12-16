@@ -1,4 +1,7 @@
-import { formatMockDateForInput, formatMockDateTime } from "../../../util/mockSchedule";
+import {
+  formatMockDateForInput,
+  formatMockDateTime,
+} from "../../../util/mockSchedule";
 
 export const formatDateTime = formatMockDateTime;
 export const formatDateForInput = formatMockDateForInput;
@@ -118,6 +121,7 @@ export function buildDefaultMockTestForm() {
     startAt: formatDateForInput(startAt),
     endAt: formatDateForInput(endAt),
     durationMinutes: 30,
+    maxActiveAttempts: 40,
     totalQuestions: 40,
     correctMarks: 1.25,
     negativeMarks: 0.4166667,

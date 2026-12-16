@@ -1,3 +1,4 @@
+import { ADMIN_ACTION } from "./components/AdminUi";
 import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import axios from "../../components/AxiosInstance";
@@ -104,9 +105,9 @@ export default function PYQYearVisibility({ year, onYearsLoaded }) {
       aria-label="PYQ year visibility"
       className="mb-6 mt-4 min-w-0 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 sm:p-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 gap-2">
         <div className="min-w-0">
-          <h2 className="break-words text-base font-semibold text-slate-900">
+          <h2 className="break-words text-base font-semibold text-slate-900 !font-sans text-left">
             Student visibility · LDCE {year}
           </h2>
           <p className="mt-1 text-sm text-slate-600">
@@ -126,7 +127,11 @@ export default function PYQYearVisibility({ year, onYearsLoaded }) {
           <button
             type="button"
             disabled={busy}
-            className={button + " border-indigo-300 bg-white text-indigo-800"}
+            className={[
+              button + " border-indigo-300 bg-white text-indigo-800",
+              ADMIN_ACTION,
+              "",
+            ].join(" ")}
             onClick={() => {
               setNotice(null);
               setConfirm(year);
@@ -154,7 +159,11 @@ export default function PYQYearVisibility({ year, onYearsLoaded }) {
             <button
               type="button"
               disabled={busy}
-              className={button + " border-indigo-700 bg-indigo-700 text-white"}
+              className={[
+                button + " border-indigo-700 bg-indigo-700 text-white",
+                ADMIN_ACTION,
+                "",
+              ].join(" ")}
               onClick={save}
             >
               {busy
@@ -166,7 +175,7 @@ export default function PYQYearVisibility({ year, onYearsLoaded }) {
             <button
               type="button"
               disabled={busy}
-              className={button + " bg-white"}
+              className={[button + " bg-white", ADMIN_ACTION, ""].join(" ")}
               onClick={() => setConfirm(null)}
             >
               Cancel
@@ -179,7 +188,7 @@ export default function PYQYearVisibility({ year, onYearsLoaded }) {
           {error}{" "}
           <button
             type="button"
-            className={button + " mt-2 bg-white"}
+            className={[button + " mt-2 bg-white", ADMIN_ACTION, ""].join(" ")}
             onClick={load}
           >
             Reload visibility

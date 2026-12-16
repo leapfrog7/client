@@ -1,24 +1,10 @@
 import Tabs from "../../components/Tabs";
 import useAuthGuard from "../../assets/useAuthGuard";
-import PropTypes from "prop-types";
-import TopicHeading from "../../components/TopicHeading";
 
-DFPR_2024.propTypes = {
-  progress: PropTypes.string,
-  quizAttempted: PropTypes.string,
-};
-
-export default function DFPR_2024({ progress, quizAttempted }) {
+export default function DFPR_2024() {
   const userId = useAuthGuard(); // <- handles all redirects/expiry
 
   return (
-    <div className="w-11/12 md:w-10/12 mx-auto mt-2">
-      <TopicHeading
-        topicName={"DFPR, 2024"}
-        progress={progress}
-        quizAttempted={quizAttempted}
-      />
-      <Tabs userId={userId} topicName={"DFPR_2024"} />
-    </div>
+    <Tabs title={"DFPR, 2024"} userId={userId} topicName={"DFPR_2024"} />
   );
 }

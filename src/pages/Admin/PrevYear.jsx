@@ -1,7 +1,11 @@
+import { ADMIN_SELECT, ADMIN_INPUT, ADMIN_ACTION } from "./components/AdminUi";
+import Pagination from "./Pagination";
+import { AdminDialog } from "./components/AdminUi";
+import { AdminFeedbackContext, AdminNotice } from "./components/AdminUi";
 import PYQYearVisibility from "./PYQYearVisibility";
 import { SERVER_ORIGIN } from "../../util/serverConfig.js";
 // export default AddQuestionForm;
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
 
@@ -35,10 +39,19 @@ const TOPIC_OPTIONS = {
 };
 
 const AddQuestionForm = () => {
+  const [feedback, setFeedback] = useState(null);
+
   const [isAdmin, setIsAdmin] = useState(false);
   const [year, setYear] = useState("2023");
   const [availableYears, setAvailableYears] = useState([
-    "2015", "2016-17", "2018", "2019-20", "2021-22", "2023", "2024", "2025",
+    "2015",
+    "2016-17",
+    "2018",
+    "2019-20",
+    "2021-22",
+    "2023",
+    "2024",
+    "2025",
   ]);
   const [paperType, setPaperType] = useState("Paper I");
 
@@ -62,12 +75,15 @@ const AddQuestionForm = () => {
 
   // misc
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const request = useRef(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [questionsPerPage] = useState(10);
 
   const token = localStorage.getItem("jwtToken");
   // const BASE_URL = "http://localhost:5000/api/v1/";
-  const BASE_URL = (SERVER_ORIGIN + "/api/v1/");
+  const BASE_URL = SERVER_ORIGIN + "/api/v1/";
 
   // auth + fetch on inputs
   useEffect(() => {
@@ -77,45 +93,49 @@ const AddQuestionForm = () => {
     } else setIsAdmin(false);
   }, [token]);
 
-  useEffect(() => {
-    fetchQuestions();
-  }, [year, paperType, currentPage, searchTerm, showOnlyUncategorized]);
-
-  const fetchQuestions = async () => {
+  const fetchQuestions = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true);
-    setQuestions([]);
-
+    setFeedback(null);
     try {
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
       const response = await axios.get(
-        `${BASE_URL}prevYearManagement/questions/${year}/${paperType}`,
-        config,
+        BASE_URL + "prevYearManagement/questions/" + year + "/" + paperType,
+        {
+          headers: { Authorization: "Bearer " + token },
+          signal: controller.signal,
+        },
       );
-
-      let filtered = response.data || [];
-
-      if (searchTerm) {
-        const term = searchTerm.toLowerCase();
-        filtered = filtered.filter((q) =>
-          q.questionText?.toLowerCase().includes(term),
-        );
-      }
-
-      if (showOnlyUncategorized) {
-        filtered = filtered.filter(
-          (q) => !q.topicCategory || q.topicCategory === "",
-        );
-      }
-
-      setQuestions(filtered);
+      if (!controller.signal.aborted)
+        setQuestions(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
-      console.error("Error fetching questions:", err);
-      setQuestions([]);
+      if (!controller.signal.aborted)
+        setFeedback({
+          tone: "error",
+          message: "Questions could not be loaded. Please retry.",
+          retry: true,
+        });
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  };
+  }, [BASE_URL, token, year, paperType]);
+  useEffect(() => {
+    if (isAdmin) fetchQuestions();
+    return () => request.current?.abort();
+  }, [fetchQuestions, isAdmin]);
+  const filteredQuestions = useMemo(
+    () =>
+      questions.filter(
+        (q) =>
+          (!searchTerm ||
+            String(q.questionText || "")
+              .toLowerCase()
+              .includes(searchTerm.toLowerCase())) &&
+          (!showOnlyUncategorized || !q.topicCategory),
+      ),
+    [questions, searchTerm, showOnlyUncategorized],
+  );
 
   const handleOptionChange = (i, val) => {
     const next = [...options];
@@ -133,12 +153,18 @@ const AddQuestionForm = () => {
   };
 
   const handleSubmit = async (e) => {
+    setFeedback(null);
+
     e.preventDefault();
+    if (saving) return;
     if (!options.includes(correctAnswer)) {
-      alert("The correct answer must match one of the options.");
+      setFeedback({
+        tone: "error",
+        message: "The correct answer must match one of the options.",
+      });
       return;
     }
-    setLoading(true);
+    setSaving(true);
     try {
       const config = { headers: { Authorization: `Bearer ${token}` } };
       if (editingQuestionId) {
@@ -147,22 +173,34 @@ const AddQuestionForm = () => {
           { questionText, options, correctAnswer, explanation, topicCategory },
           config,
         );
-        alert("Question updated successfully!");
+        setFeedback({
+          tone: "success",
+          message: "Question updated successfully!",
+        });
       } else {
         await axios.post(
           `${BASE_URL}prevYearManagement/add-question/${year}/${paperType}`,
           { questionText, options, correctAnswer, explanation, topicCategory },
           config,
         );
-        alert("Question added successfully!");
+        setFeedback({
+          tone: "success",
+          message: "Question added successfully!",
+        });
       }
       resetForm();
+      setEditorOpen(false);
       fetchQuestions();
     } catch (err) {
       console.error("Error saving question:", err);
-      alert("Error saving question");
+      setFeedback({
+        tone: "error",
+        message: "Could not saving question.",
+        retry: false,
+      });
+      setFeedback({ tone: "error", message: "Error saving question" });
     }
-    setLoading(false);
+    setSaving(false);
   };
 
   const handleEdit = (q) => {
@@ -172,10 +210,12 @@ const AddQuestionForm = () => {
     setCorrectAnswer(q.correctAnswer || "");
     setExplanation(q.explanation || "");
     setTopicCategory(q.topicCategory || "");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setEditorOpen(true);
   };
 
   const handleDelete = async (id) => {
+    setFeedback(null);
+
     if (!window.confirm("Are you sure you want to delete this question?"))
       return;
     setLoading(true);
@@ -185,11 +225,19 @@ const AddQuestionForm = () => {
         `${BASE_URL}prevYearManagement/question/${id}`,
         config,
       );
-      alert("Question deleted successfully!");
+      setFeedback({
+        tone: "success",
+        message: "Question deleted successfully!",
+      });
       fetchQuestions();
     } catch (err) {
       console.error("Error deleting question:", err);
-      alert("Error deleting question");
+      setFeedback({
+        tone: "error",
+        message: "Could not delete question.",
+        retry: false,
+      });
+      setFeedback({ tone: "error", message: "Error deleting question" });
     }
     setLoading(false);
   };
@@ -206,6 +254,8 @@ const AddQuestionForm = () => {
   };
 
   const saveCategorize = async () => {
+    setFeedback(null);
+
     if (!categorizingId) return;
     setCategorizeSaving(true);
     try {
@@ -226,21 +276,32 @@ const AddQuestionForm = () => {
       cancelCategorize();
     } catch (err) {
       console.error("Error updating topic:", err);
-      alert("Failed to update topic");
+      setFeedback({
+        tone: "error",
+        message: "Could not update topic.",
+        retry: false,
+      });
+      setFeedback({ tone: "error", message: "Failed to update topic" });
     }
     setCategorizeSaving(false);
   };
 
   // pagination
-  const totalPages = Math.ceil(questions.length / questionsPerPage);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredQuestions.length / questionsPerPage),
+  );
+  useEffect(() => {
+    setCurrentPage((p) => Math.max(1, Math.min(p, totalPages)));
+  }, [totalPages]);
   const indexOfLast = currentPage * questionsPerPage;
   const indexOfFirst = indexOfLast - questionsPerPage;
-  const currentQuestions = questions.slice(indexOfFirst, indexOfLast);
+  const currentQuestions = filteredQuestions.slice(indexOfFirst, indexOfLast);
 
   if (!isAdmin) {
     return (
-      <div className="p-8 mx-auto flex flex-col text-center gap-4">
-        <span className="text-3xl bg-red-100 text-red-800 py-6 px-4 rounded">
+      <div className="p-8 mx-auto flex flex-col text-center gap-4 flex-wrap">
+        <span className="text-xl bg-red-100 text-red-800 py-6 px-4 rounded">
           Unauthorized Access
         </span>
         <a href="/" className="text-blue-500 text-xl underline">
@@ -251,260 +312,310 @@ const AddQuestionForm = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      {/* Header controls */}
-      <div className="bg-white shadow rounded-lg p-6 mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div>
-            <label htmlFor="pyq-admin-year" className="block mb-1 font-medium">Year</label>
-            <select
-              id="pyq-admin-year"
-              value={year}
-              onChange={(e) => {
-                setYear(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full p-2 border rounded"
-            >
-              {availableYears.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+    <AdminFeedbackContext.Provider value={feedback}>
+      <div className="max-w-6xl mx-auto min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+        <AdminNotice
+          notice={feedback}
+          onDismiss={() => setFeedback(null)}
+          onRetry={feedback?.retry ? fetchQuestions : undefined}
+        />
+
+        {/* Header controls */}
+        <div className="bg-white shadow rounded-lg p-3 sm:p-4 mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label
+                htmlFor="pyq-admin-year"
+                className="block mb-1 font-medium"
+              >
+                Year
+              </label>
+              <select
+                id="pyq-admin-year"
+                value={year}
+                onChange={(e) => {
+                  setYear(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className={ADMIN_SELECT + " w-full p-2 border rounded"}
+              >
+                {availableYears.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block mb-1 font-medium">Paper Type</label>
+              <select
+                aria-label="Paper Type"
+                value={paperType}
+                onChange={(e) => {
+                  setPaperType(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className={ADMIN_SELECT + " w-full p-2 border rounded"}
+              >
+                <option value="Paper I">Paper I</option>
+                <option value="Paper II">Paper II</option>
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <label className="block mb-1 font-medium">Search</label>
+              <input
+                aria-label="Search"
+                type="text"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className={ADMIN_INPUT + " w-full p-2 border rounded"}
+                placeholder="Search questions..."
+              />
+            </div>
           </div>
-          <div>
-            <label className="block mb-1 font-medium">Paper Type</label>
-            <select
-              value={paperType}
-              onChange={(e) => {
-                setPaperType(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full p-2 border rounded"
-            >
-              <option value="Paper I">Paper I</option>
-              <option value="Paper II">Paper II</option>
-            </select>
-          </div>
-          <div className="md:col-span-2">
-            <label className="block mb-1 font-medium">Search</label>
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full p-2 border rounded"
-              placeholder="Search questions..."
-            />
+          <div className="mt-3 flex items-center gap-3 flex-wrap">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                className="h-4 w-4 accent-indigo-600"
+                type="checkbox"
+                checked={showOnlyUncategorized}
+                onChange={(e) => {
+                  setShowOnlyUncategorized(e.target.checked);
+                  setCurrentPage(1);
+                }}
+              />
+              Show uncategorized only
+            </label>
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={showOnlyUncategorized}
-              onChange={(e) => {
-                setShowOnlyUncategorized(e.target.checked);
-                setCurrentPage(1);
-              }}
-            />
-            Show uncategorized only
-          </label>
-        </div>
-      </div>
 
-      <PYQYearVisibility year={year} onYearsLoaded={setAvailableYears} />
+        <PYQYearVisibility year={year} onYearsLoaded={setAvailableYears} />
 
-      {/* Add / Edit Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white shadow rounded-lg p-6 space-y-4"
-      >
-        <h2 className="text-2xl font-semibold text-gray-800">
-          {editingQuestionId ? "Edit Question" : "Add Question"}
-        </h2>
-
-        <div>
-          <label className="block mb-1 font-medium">Topic</label>
-          <select
-            value={topicCategory}
-            onChange={(e) => setTopicCategory(e.target.value)}
-            className="w-full p-2 border rounded"
+        {/* Add / Edit Form */}
+        <button
+          type="button"
+          onClick={() => {
+            resetForm();
+            setEditorOpen(true);
+          }}
+          className="inline-flex min-h-9 items-center rounded-lg bg-indigo-700 px-3 text-xs font-semibold text-white"
+        >
+          Add question
+        </button>
+        {editorOpen && (
+          <AdminDialog
+            title={editingQuestionId ? "Edit PYQ" : "Add PYQ"}
+            description={year + " · " + paperType}
+            onClose={() => setEditorOpen(false)}
+            busy={saving}
+            protectChanges
+            footer={
+              <button
+                form="admin-pyq-edit"
+                disabled={saving}
+                type="submit"
+                className={
+                  ADMIN_ACTION +
+                  " px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                }
+              >
+                {editingQuestionId ? "Update Question" : "Add Question"}
+              </button>
+            }
           >
-            <option value="">-- Select Topic --</option>
-            {TOPIC_OPTIONS[paperType].map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block mb-1 font-medium">Question Text</label>
-          <textarea
-            value={questionText}
-            onChange={(e) => setQuestionText(e.target.value)}
-            className="w-full p-2 border rounded h-24"
-            placeholder="Enter the question..."
-          />
-        </div>
-
-        <div>
-          <label className="block mb-1 font-medium">Options</label>
-          {options.map((opt, i) => (
-            <input
-              key={i}
-              type="text"
-              value={opt}
-              onChange={(e) => handleOptionChange(i, e.target.value)}
-              className="w-full p-2 mb-2 border rounded"
-              placeholder={`Option ${i + 1}`}
-            />
-          ))}
-        </div>
-
-        <div>
-          <label className="block mb-1 font-medium">Correct Answer</label>
-          <input
-            type="text"
-            value={correctAnswer}
-            onChange={(e) => setCorrectAnswer(e.target.value)}
-            className="w-full p-2 border rounded"
-            placeholder="Must match one of the options"
-          />
-        </div>
-
-        <div>
-          <label className="block mb-1 font-medium">Explanation</label>
-          <textarea
-            value={explanation}
-            onChange={(e) => setExplanation(e.target.value)}
-            className="w-full p-2 border rounded h-20"
-            placeholder="Add explanation (optional)"
-          />
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={resetForm}
-            className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
-          >
-            Reset
-          </button>
-          <button
-            type="submit"
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
-            {editingQuestionId ? "Update Question" : "Add Question"}
-          </button>
-        </div>
-      </form>
-
-      {/* Questions List */}
-      <div className="mt-10">
-        <h2 className="text-2xl font-semibold text-gray-800 mb-4">
-          Questions List
-        </h2>
-
-        {loading && <p className="text-center">Loading...</p>}
-
-        <ul className="space-y-4">
-          {currentQuestions.map((q) => (
-            <li
-              key={q._id}
-              className="p-4 border rounded-lg bg-white shadow-sm"
+            <form
+              id="admin-pyq-edit"
+              onSubmit={handleSubmit}
+              className="bg-white shadow rounded-lg p-6 space-y-4"
             >
-              <p className="font-medium text-gray-800">{q.questionText}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <span className="text-sm text-gray-600">
-                  Topic:&nbsp;
-                  <span className="font-medium">
-                    {q.topicCategory && q.topicCategory !== ""
-                      ? q.topicCategory
-                      : "—"}
+              <div>
+                <label className="block mb-1 font-medium">Topic</label>
+                <select
+                  aria-label="Topic"
+                  value={topicCategory}
+                  onChange={(e) => setTopicCategory(e.target.value)}
+                  className={ADMIN_SELECT + " w-full p-2 border rounded"}
+                >
+                  <option value="">-- Select Topic --</option>
+                  {TOPIC_OPTIONS[paperType].map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block mb-1 font-medium">Question Text</label>
+                <textarea
+                  aria-label="Question Text"
+                  value={questionText}
+                  onChange={(e) => setQuestionText(e.target.value)}
+                  className={
+                    ADMIN_INPUT + " w-full p-2 border rounded h-24 leading-6"
+                  }
+                  placeholder="Enter the question..."
+                />
+              </div>
+
+              <div>
+                <label className="block mb-1 font-medium">Options</label>
+                {options.map((opt, i) => (
+                  <input
+                    aria-label={`Option ${i + 1}`}
+                    key={i}
+                    type="text"
+                    value={opt}
+                    onChange={(e) => handleOptionChange(i, e.target.value)}
+                    className={ADMIN_INPUT + " w-full p-2 mb-2 border rounded"}
+                    placeholder={`Option ${i + 1}`}
+                  />
+                ))}
+              </div>
+
+              <div>
+                <label className="block mb-1 font-medium">Correct Answer</label>
+                <input
+                  aria-label="Correct Answer"
+                  type="text"
+                  value={correctAnswer}
+                  onChange={(e) => setCorrectAnswer(e.target.value)}
+                  className={ADMIN_INPUT + " w-full p-2 border rounded"}
+                  placeholder="Must match one of the options"
+                />
+              </div>
+
+              <div>
+                <label className="block mb-1 font-medium">Explanation</label>
+                <textarea
+                  aria-label="Explanation"
+                  value={explanation}
+                  onChange={(e) => setExplanation(e.target.value)}
+                  className={
+                    ADMIN_INPUT + " w-full p-2 border rounded h-20 leading-6"
+                  }
+                  placeholder="Add explanation (optional)"
+                />
+              </div>
+            </form>
+          </AdminDialog>
+        )}
+
+        {/* Questions List */}
+        <div className="mt-4">
+          <h2 className="text-lg font-semibold text-slate-800 mb-4 !font-sans break-words !text-base sm:!text-lg text-slate-900 text-left">
+            Questions List
+          </h2>
+
+          {loading && <p className="text-center">Loading...</p>}
+
+          <ul className="space-y-4">
+            {currentQuestions.map((q) => (
+              <li
+                key={q._id}
+                className="p-4 border rounded-lg bg-white shadow-sm"
+              >
+                <p className="font-medium text-slate-800">{q.questionText}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <span className="text-sm text-slate-600">
+                    Topic:&nbsp;
+                    <span className="font-medium">
+                      {q.topicCategory && q.topicCategory !== ""
+                        ? q.topicCategory
+                        : "—"}
+                    </span>
                   </span>
-                </span>
 
-                {/* Inline Categorize control */}
-                {categorizingId === q._id ? (
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={categorizeValue}
-                      onChange={(e) => setCategorizeValue(e.target.value)}
-                      className="p-2 border rounded"
-                    >
-                      <option value="">-- Select Topic --</option>
-                      {TOPIC_OPTIONS[paperType].map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
+                  {/* Inline Categorize control */}
+                  {categorizingId === q._id ? (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <select
+                        value={categorizeValue}
+                        onChange={(e) => setCategorizeValue(e.target.value)}
+                        className={ADMIN_SELECT + " p-2 border rounded"}
+                      >
+                        <option value="">-- Select Topic --</option>
+                        {TOPIC_OPTIONS[paperType].map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={saveCategorize}
+                        disabled={categorizeSaving}
+                        className={
+                          ADMIN_ACTION +
+                          " px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-60"
+                        }
+                      >
+                        {categorizeSaving ? "Saving..." : "Save"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelCategorize}
+                        className={
+                          ADMIN_ACTION +
+                          " px-3 py-1 bg-slate-200 rounded hover:bg-slate-300"
+                        }
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
                     <button
-                      onClick={saveCategorize}
-                      disabled={categorizeSaving}
-                      className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-60"
+                      type="button"
+                      onClick={() => startCategorize(q)}
+                      className={
+                        ADMIN_ACTION +
+                        " px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+                      }
                     >
-                      {categorizeSaving ? "Saving..." : "Save"}
+                      Categorize
+                    </button>
+                  )}
+
+                  <div className="ml-auto flex gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      className={
+                        ADMIN_ACTION +
+                        " px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600"
+                      }
+                      onClick={() => handleEdit(q)}
+                    >
+                      Edit
                     </button>
                     <button
-                      onClick={cancelCategorize}
-                      className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300"
+                      type="button"
+                      className={
+                        ADMIN_ACTION +
+                        " px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+                      }
+                      onClick={() => handleDelete(q._id)}
                     >
-                      Cancel
+                      Delete
                     </button>
                   </div>
-                ) : (
-                  <button
-                    onClick={() => startCategorize(q)}
-                    className="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700"
-                  >
-                    Categorize
-                  </button>
-                )}
-
-                <div className="ml-auto flex gap-2">
-                  <button
-                    className="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600"
-                    onClick={() => handleEdit(q)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600"
-                    onClick={() => handleDelete(q._id)}
-                  >
-                    Delete
-                  </button>
                 </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
 
-        {/* Pagination */}
-        <div className="flex justify-center mt-6 gap-2">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-            <button
-              key={n}
-              onClick={() => setCurrentPage(n)}
-              className={`px-3 py-1 border rounded ${
-                currentPage === n
-                  ? "bg-blue-600 text-white"
-                  : "bg-white text-blue-600"
-              }`}
-            >
-              {n}
-            </button>
-          ))}
+          {/* Pagination */}
+          <Pagination
+            entriesPerPage={questionsPerPage}
+            totalEntries={filteredQuestions.length}
+            paginate={setCurrentPage}
+            currentPage={currentPage}
+          />
         </div>
       </div>
-    </div>
+    </AdminFeedbackContext.Provider>
   );
 };
 

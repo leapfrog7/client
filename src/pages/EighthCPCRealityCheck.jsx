@@ -1,3 +1,4 @@
+import { pageFrame } from "../components/layout/pageFrame";
 import { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Helmet } from "react-helmet-async";
@@ -571,7 +572,7 @@ function EighthCPCRealityCheck() {
     <>
       <EighthCPCSeo />
       <main className="min-h-screen bg-slate-50 text-slate-900">
-        <article className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+        <article className={pageFrame + " py-6 sm:py-10"}>
           <header className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 px-5 py-8 text-white sm:px-8 sm:py-12">
               <div className="flex flex-wrap gap-2">

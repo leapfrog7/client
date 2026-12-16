@@ -1,5 +1,5 @@
 import { SERVER_ORIGIN } from "../../util/serverConfig.js";
-const BASE_URL = (SERVER_ORIGIN + "/api/v1"); //This is the Server Base URL
+const BASE_URL = SERVER_ORIGIN + "/api/v1"; //This is the Server Base URL
 import { useEffect, useState } from "react";
 
 export default function VisitorManagement() {
@@ -40,27 +40,33 @@ export default function VisitorManagement() {
   }, []);
 
   return (
-    <div className="p-8 mx-auto text-center">
-      <h1 className="text-2xl font-bold text-gray-800">Visitor Analytics</h1>
-      <p className="text-gray-500 mt-4">Real-time visitor tracking data</p>
+    <div className="mx-auto text-center min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <h1 className="text-lg font-bold text-slate-800 !font-sans break-words !text-lg sm:!text-xl !leading-7 text-slate-900 text-left">
+        Visitor Analytics
+      </h1>
+      <p className="text-slate-500 mt-4">Real-time visitor tracking data</p>
 
       {loading ? (
-        <p className="text-gray-500 mt-4">Loading visitor data...</p>
+        <p className="text-slate-500 mt-4">Loading visitor data...</p>
       ) : (
         <>
           {/* Summary Section */}
           {summary && (
             <div className="bg-white p-4 rounded-lg shadow-md mt-6">
-              <h2 className="text-xl font-semibold text-gray-800">Summary</h2>
-              <p className="text-gray-500">
+              <h2 className="text-xl font-semibold text-slate-800 !font-sans break-words text-slate-900 text-left">
+                Summary
+              </h2>
+              <p className="text-slate-500">
                 Total Visitors: {summary.totalVisitors}
               </p>
-              <p className="text-gray-500">
+              <p className="text-slate-500">
                 Unique Visitors: {summary.uniqueVisitors}
               </p>
-              <p className="text-gray-500">Active Users: {activeUsers}</p>
-              <h3 className="mt-4 text-lg font-semibold">Top Visited Pages:</h3>
-              <ul className="text-gray-500">
+              <p className="text-slate-500">Active Users: {activeUsers}</p>
+              <h3 className="mt-4 text-lg font-semibold !font-sans break-words">
+                Top Visited Pages:
+              </h3>
+              <ul className="text-slate-500">
                 {summary.mostVisitedPages.map((page, index) => (
                   <li key={index}>
                     {page._id} - {page.count} visits
@@ -71,7 +77,7 @@ export default function VisitorManagement() {
           )}
 
           {/* Visitor Table */}
-          <table className="min-w-full bg-white border border-gray-300 mt-6">
+          <table className="min-w-full bg-white border border-slate-300 mt-6">
             <thead>
               <tr>
                 <th className="border px-4 py-2">Visitor ID</th>
@@ -98,7 +104,7 @@ export default function VisitorManagement() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" className="border px-4 py-2 text-gray-500">
+                  <td colSpan="5" className="border px-4 py-2 text-slate-500">
                     No visitor data available
                   </td>
                 </tr>

@@ -1,3 +1,4 @@
+import { pageFrame } from "../../layout/pageFrame";
 import PropTypes from "prop-types";
 import TopBar from "./TopBar";
 import SideNav from "./SideNav";
@@ -19,12 +20,12 @@ export default function DraftingLayout({
       <TopBar />
 
       <div className="border-b border-slate-200/80 bg-white/70 backdrop-blur">
-        <div className="mx-auto px-4 sm:px-6 lg:px-8 bg-zinc-100">
+        <div className={pageFrame + " bg-zinc-100"}>
           <SideNav />
         </div>
       </div>
 
-      <main className="mx-auto  px-2 py-4 sm:px-6 lg:px-8">
+      <main className={pageFrame + " py-4"}>
         <section className="min-w-0">{children}</section>
       </main>
 

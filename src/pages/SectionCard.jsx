@@ -223,22 +223,26 @@
 // SectionCardFull.jsx - Enhanced Card View with responsive preview snippet and aligned icons
 // SectionCardFull.jsx - Improved layout: keeps speaker/link aligned, avoids shifting
 // SectionCardFull.jsx - Locks icon position below content to prevent jump
-import { useState, useEffect, useMemo, memo } from "react";
+import { hasResourceSpeech } from "../util/resourceSpeechSupport";
+import { useState, useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
 import ContentBlock from "./ContentBlock";
 import { HiSpeakerWave, HiPlay, HiPause } from "react-icons/hi2";
-import { FiLink } from "react-icons/fi";
+import { FiChevronDown, FiLink } from "react-icons/fi";
+import { focus } from "../components/navigation/ui";
+import { resourcePlainText, resourceSectionAnchor } from "../util/resourceText";
+import ResourceMatch from "./ResourceMatch";
 
 const SectionCardFull = ({
   section,
-  index,
   searchTerm,
   isExpanded,
-  toggleSection,
-  renderAnchorId,
-  handleShare,
+  bodyId,
+  onToggle,
+  onShare,
 }) => {
-  const anchorId = renderAnchorId(section.ruleNumber);
+  const canSpeak = hasResourceSpeech();
+  const anchorId = resourceSectionAnchor(section.ruleNumber);
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -258,13 +262,9 @@ const SectionCardFull = ({
   }, []);
 
   const fullTextContent = useMemo(() => {
-    return section.contentBlocks
-      .filter((b) => b.type === "text" || b.type === "note")
-      .map((b) => {
-        const temp = document.createElement("div");
-        temp.innerHTML = b.value;
-        return temp.textContent || "";
-      })
+    return (section.contentBlocks ?? [])
+      .filter((block) => (block.type === "text" || block.type === "note") && typeof block.value === "string")
+      .map((b) => resourcePlainText(b.value))
       .join(" ");
   }, [section.contentBlocks]);
 
@@ -274,21 +274,8 @@ const SectionCardFull = ({
       : fullTextContent;
   }, [fullTextContent, previewLength]);
 
-  const highlightText = (text) => {
-    if (!searchTerm) return text;
-    const regex = new RegExp(`(${searchTerm})`, "gi");
-    return text.split(regex).map((part, i) =>
-      part.toLowerCase() === searchTerm.toLowerCase() ? (
-        <mark key={i} className="bg-yellow-200 font-medium">
-          {part}
-        </mark>
-      ) : (
-        <span key={i}>{part}</span>
-      )
-    );
-  };
-
   useEffect(() => {
+    if (!canSpeak) return;
     const loadVoices = () => {
       const voices = speechSynthesis.getVoices();
       const hiVoice = voices.find(
@@ -299,9 +286,10 @@ const SectionCardFull = ({
     speechSynthesis.onvoiceschanged = loadVoices;
     loadVoices();
     return () => speechSynthesis.cancel();
-  }, []);
+  }, [canSpeak]);
 
   const speakSection = () => {
+    if (!canSpeak) return;
     if (speechSynthesis.speaking) {
       speechSynthesis.cancel();
       setIsSpeaking(false);
@@ -318,6 +306,7 @@ const SectionCardFull = ({
   };
 
   const togglePauseResume = () => {
+    if (!canSpeak) return;
     if (!speechSynthesis.speaking) return;
     if (speechSynthesis.paused) {
       speechSynthesis.resume();
@@ -331,32 +320,33 @@ const SectionCardFull = ({
   return (
     <li
       id={anchorId}
-      className="border border-cyan-500 rounded-lg bg-white shadow-sm p-4 md:p-6"
+      className="scroll-mt-5 [overflow-wrap:anywhere]"
     >
-      <div className="flex flex-col gap-3">
-        <div className="cursor-pointer" onClick={() => toggleSection(index)}>
-          <p className="text-base md:text-lg font-semibold text-gray-800">
-            {highlightText(`${section.ruleNumber} – ${section.ruleTitle}`)}
+      <div className="py-2 sm:py-3">
+        <h3>
+          <button type="button" aria-expanded={isExpanded} aria-controls={bodyId} onClick={onToggle}
+            className={"flex min-h-11 w-full items-start justify-between gap-3 rounded-md px-2 py-2 text-left text-base font-semibold text-us27-brand hover:bg-us27-brand/5 sm:px-3 sm:text-lg " + focus}>
+            <span className="min-w-0">
+              <ResourceMatch text={[section.ruleNumber, section.ruleTitle].filter(Boolean).join(" – ")} term={searchTerm} />
+            </span>
+            <FiChevronDown aria-hidden="true" className={"mt-1 h-4 w-4 shrink-0 " + (isExpanded ? "rotate-180" : "")} />
+          </button>
+        </h3>
+        {section.chapterTitle && (
+          <p className="px-2 text-sm text-us27-muted sm:px-3">
+            <ResourceMatch text={section.chapterTitle} term={searchTerm} />
           </p>
-          {section.chapterTitle && (
-            <p className="text-sm text-cyan-700 italic">
-              {highlightText(section.chapterTitle)}
-            </p>
-          )}
-          {!isExpanded && (
-            <p className="text-sm text-gray-500 mt-1 italic">
-              {highlightText(previewText)}
-            </p>
-          )}
-        </div>
-
-        {isExpanded && (
-          <div className="space-y-4">
-            {section.contentBlocks.map((block, idx) => (
-              <ContentBlock key={idx} block={block} searchTerm={searchTerm} />
-            ))}
-          </div>
         )}
+        {!isExpanded && previewText && (
+          <p className="mt-1 px-2 text-sm leading-relaxed text-us27-muted sm:px-3">
+            <ResourceMatch text={previewText} term={searchTerm} />
+          </p>
+        )}
+        <div id={bodyId} hidden={!isExpanded} className="mt-3 min-w-0 space-y-4 px-2 sm:px-3">
+          {isExpanded && section.contentBlocks?.map((block, idx) => (
+            <ContentBlock key={idx} block={block} searchTerm={searchTerm} />
+          ))}
+        </div>
 
         <div className="flex gap-4 justify-end">
           {isSpeaking ? (
@@ -371,16 +361,23 @@ const SectionCardFull = ({
               )}
             </button>
           ) : (
-            <button onClick={speakSection} title="Listen">
+            <button
+              type="button"
+              onClick={speakSection}
+              disabled={!canSpeak}
+              title={
+                canSpeak ? "Listen" : "Read-aloud unavailable in this browser"
+              }
+              aria-label={
+                canSpeak ? "Listen" : "Read-aloud unavailable in this browser"
+              }
+              className={"grid min-h-11 min-w-11 place-items-center rounded-md text-us27-brand hover:bg-us27-brand/5 disabled:cursor-not-allowed disabled:opacity-50 " + focus}
+            >
               <HiSpeakerWave className="text-base text-cyan-600" />
             </button>
           )}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleShare(section.ruleNumber, section.ruleTitle);
-            }}
-            title="Copy shareable link"
+          <button type="button" onClick={onShare} aria-label="Share section link" title="Share section link"
+            className={"grid min-h-11 min-w-11 place-items-center rounded-md text-us27-brand hover:bg-us27-brand/5 " + focus}
           >
             <FiLink className="text-sm text-cyan-600" />
           </button>
@@ -392,21 +389,11 @@ const SectionCardFull = ({
 
 SectionCardFull.propTypes = {
   section: PropTypes.object.isRequired,
-  index: PropTypes.number.isRequired,
   searchTerm: PropTypes.string.isRequired,
   isExpanded: PropTypes.bool.isRequired,
-  toggleSection: PropTypes.func.isRequired,
-  renderAnchorId: PropTypes.func.isRequired,
-  handleShare: PropTypes.func.isRequired,
+  bodyId: PropTypes.string.isRequired,
+  onToggle: PropTypes.func.isRequired,
+  onShare: PropTypes.func.isRequired,
 };
 
-function areEqual(prevProps, nextProps) {
-  return (
-    prevProps.section === nextProps.section &&
-    prevProps.index === nextProps.index &&
-    prevProps.searchTerm === nextProps.searchTerm &&
-    prevProps.isExpanded === nextProps.isExpanded
-  );
-}
-
-export default memo(SectionCardFull, areEqual);
+export default SectionCardFull;

@@ -1,291 +1,181 @@
+import { useId, useState } from "react";
 import PropTypes from "prop-types";
-import { useState } from "react";
-import { FaMapMarkerAlt, FaArrowRight } from "react-icons/fa";
-import { FaShareAlt } from "react-icons/fa";
-import { toast } from "react-toastify"; // if using react-toastify
-
-const CghsUnitTable = ({
+import {
+  FiMapPin,
+  FiArrowUpRight,
+  FiChevronDown,
+  FiPlus,
+  FiPhone,
+} from "react-icons/fi";
+import CghsShareButton from "./cghs/CghsShareButton";
+import { mapUrl, unitAddress } from "./cghs/cghsUtils";
+export default function CghsUnitTable({
   units,
-  totalCount,
   onMoreOptions,
   showDistance = false,
-}) => {
-  const [expandedRow, setExpandedRow] = useState(null);
-  // const empanelledRef = useRef(null);
-  // const [isOverflowing, setIsOverflowing] = useState(false);
-
-  const toggleExpand = (id) => {
-    setExpandedRow((prev) => (prev === id ? null : id));
-  };
-
-  const handleShare = (unit) => {
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    const fullAddress = [
-      unit.address?.line1,
-      unit.address?.line2,
-      unit.address?.pincode,
-    ]
-      .filter(Boolean)
-      .join(", ");
-
-    const empanelled = unit.empanelledFor?.join(", ") || "N/A";
-
-    const shareText = `🏥 *${
-      unit.name
-    }*\n📍 ${fullAddress}\n🩺 Empanelled For: ${empanelled}${
-      unit.googleMapsUrl ? `\n🧭 Location: ${unit.googleMapsUrl}` : ""
-    }`;
-
-    // ✅ Use native share sheet if available
-    if (isMobile && navigator.share) {
-      navigator
-        .share({
-          title: unit.name,
-          text: shareText,
-          url: unit.googleMapsUrl || "",
-        })
-        .catch((err) => {
-          console.error("Share failed:", err);
-        });
-    }
-    // 📱 Fallback to WhatsApp on mobile
-    else if (isMobile) {
-      const encoded = encodeURIComponent(shareText);
-      window.open(`https://wa.me/?text=${encoded}`, "_blank");
-    }
-    // 💻 Fallback to clipboard on desktop
-    else {
-      navigator.clipboard
-        .writeText(shareText)
-        .then(() =>
-          toast("✅ Copied hospital details!", {
-            className:
-              "bg-indigo-100 text-indigo-700 px-4 py-2 rounded shadow-md",
-            bodyClassName: "text-sm",
-            progressClassName: "bg-white",
-          })
-        )
-        .catch(() => toast.error("❌ Failed to copy"));
-    }
-  };
-
+}) {
+  const [expanded, setExpanded] = useState(null),
+    prefix = useId();
   return (
-    <div className="overflow-x-auto bg-white rounded shadow">
-      <table className="min-w-full text-sm">
-        <thead className="bg-gray-100">
-          <tr>
-            <th className="text-center text-gray-600 p-3 w-3/4">
-              Empanelled Units{" "}
-              <span className="ml-2 text-xs text-gray-400 font-normal">
-                ({totalCount} total)
-              </span>
-            </th>
-            {/* <th className="text-left p-3">Empanelled For</th>
-            {showDistance && <th className="text-left p-3">Radial Distance</th>}
-            <th className="text-center p-3">Map</th>
-            <th className="text-center p-3">More</th> */}
-          </tr>
-        </thead>
-        <tbody>
-          {units.length === 0 ? (
-            <tr>
-              <td colSpan="4" className="p-4 text-center text-gray-500">
-                No units found for the selected city.
-              </td>
-            </tr>
-          ) : (
-            units.map((unit) => {
-              const isExpanded = expandedRow === unit._id;
-              const empanelledText = unit.empanelledFor?.join(", ") || "";
-              const fullAddress = [
-                unit.address?.line1,
-                unit.address?.line2,
-                unit.address?.pincode,
-              ]
-                .filter(Boolean)
-                .join(", ");
-
-              return (
-                <tr key={unit._id} className=" hover:bg-gray-50">
-                  {/* 📍 Combined Name + Address */}
-                  <td className="px-0 py-2 md:px-4 text-gray-800 align-top">
-                    <div className=" rounded-lg shadow-md p-3 bg-slate-50 hover:shadow-md transition duration-200">
-                      {/* Name and Accreditation */}
-                      <div className="flex items-center gap-2 flex-wrap mb-2">
-                        <p className="font-semibold text-blue-700 text-sm md:text-base">
-                          {unit.name}
-                        </p>
-                        {unit.accreditation === "NABH" && (
-                          <img
-                            src="/nabh.png"
-                            alt="NABH"
-                            className="h-4 md:h-5 inline-block"
-                            title="NABH Accredited"
-                          />
-                        )}
-                        {unit.accreditation === "NABL" && (
-                          <img
-                            src="/nabl.png"
-                            alt="NABL"
-                            className="h-4 md:h-5 inline-block"
-                            title="NABL Accredited"
-                          />
-                        )}
-                      </div>
-
-                      {/* Address */}
-                      <div className="bg-yellow-50 p-2 rounded mb-2 flex items-center">
-                        {/* <p className="text-xs text-gray-500 font-medium mb-1">
-                           Address:
-                        </p> */}
-                        📍
-                        <p className="italic text-xs md:text-sm text-gray-600">
-                          {fullAddress}
-                        </p>
-                      </div>
-
-                      {/* Empanelled For */}
-                      <div className="bg-blue-50 p-2 rounded mb-2">
-                        <div
-                          className={`text-xs md:text-sm text-gray-700 ${
-                            isExpanded ? "" : "line-clamp-3"
-                          }`}
-                          style={{
-                            display: "-webkit-box",
-                            WebkitLineClamp: isExpanded ? "none" : 3,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          🩺 {empanelledText}
-                        </div>
-
-                        {empanelledText.length > 140 && (
-                          <button
-                            onClick={() => toggleExpand(unit._id)}
-                            className="text-blue-500 text-xs mt-1 hover:underline"
-                          >
-                            {isExpanded ? "Show less" : "Show more"}
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Distance */}
-                      {showDistance && unit.distance && (
-                        <p className="text-xs text-gray-500 mt-1">
-                          📏 {(unit.distance / 1000).toFixed(2)} km away
-                        </p>
-                      )}
-
-                      {/* Action Buttons */}
-                      <div className="flex items-center gap-4 mt-3 text-sm">
-                        {unit.googleMapsUrl ? (
-                          <a
-                            href={unit.googleMapsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-indigo-700 hover:text-indigo-800 hover:bg-indigo-200 flex items-center gap-1 bg-indigo-100 rounded-lg py-2 px-3 shadow-sm"
-                            title="Get Directions"
-                          >
-                            <FaMapMarkerAlt className="text-sm md:text-base " />{" "}
-                            <span className="text-xs md:text-sm">
-                              See on Map
-                            </span>
-                          </a>
-                        ) : (
-                          <span className="text-gray-400">—</span>
-                        )}
-
-                        <button
-                          onClick={() => onMoreOptions(unit)}
-                          className="bg-indigo-100 text-indigo-700 flex items-center gap-1 px-3 py-2 rounded hover:bg-indigo-200 transition text-xs md:text-sm shadow-sm"
-                        >
-                          More Details
-                          <FaArrowRight className="text-xs md:text-sm " />
-                        </button>
-                        <button
-                          onClick={() => handleShare(unit)}
-                          className="flex items-center gap-1 bg-indigo-100 text-indigo-700 px-3 py-2 rounded hover:bg-indigo-200 transition text-xs md:text-sm"
-                          title="Share"
-                        >
-                          <FaShareAlt />
-                        </button>
-                      </div>
-                    </div>
-                  </td>
-
-                  {/* 🩺 Empanelled For */}
-                  {/* <td className="px-1 py-2 md:px-2 max-w-xs text-gray-700">
-                    <div
-                      className={`text-xs md:text-sm lg:text-base ${
-                        isExpanded ? "" : "line-clamp-3"
-                      }`}
-                      style={{
-                        display: "-webkit-box",
-                        WebkitLineClamp: isExpanded ? "none" : 4,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                      }}
-                    >
-                      {empanelledText}
-                    </div>
-                    {empanelledText.length > 100 && (
-                      <button
-                        onClick={() => toggleExpand(unit._id)}
-                        className="text-blue-500 text-xs mt-1 hover:underline"
-                      >
-                        {isExpanded ? "Show less" : "Show more"}
-                      </button>
-                    )}
-                  </td> */}
-
-                  {/* {showDistance && (
-                    <td className="p-1 md:p-2 text-sm text-gray-600">
-                      {(unit.distance / 1000).toFixed(2)} km
-                    </td>
-                  )} */}
-
-                  {/* 🗺️ Map Icon */}
-                  {/* <td className="p-0 md:p-2 text-center"> */}
-                  {/* {unit.googleMapsUrl ? (
-                      <a
-                        href={unit.googleMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800"
-                        title="Get Directions"
-                      >
-                        <FaMapMarkerAlt className="inline text-base lg:text-xl" />
-                      </a>
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )} */}
-                  {/* </td> */}
-
-                  {/* 🔍 View */}
-                  {/* <td className="p-0 text-center">
-                    <button
-                      onClick={() => onMoreOptions(unit)}
-                      className="bg-indigo-600 text-white px-2 lg:px-3 py-2 rounded hover:bg-indigo-700 text-xs md:text-sm lg:text-base"
-                    >
-                      Details
-                    </button>
-                  </td> */}
-                </tr>
-              );
-            })
-          )}
-        </tbody>
-      </table>
+    <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">
+      {units.map((unit) => {
+        const specialties = (unit.empanelledFor || []).join(", "),
+          address = unitAddress(unit),
+          url = mapUrl(unit),
+          isExpanded = expanded === unit._id;
+        const distance = Number(unit.distance),
+          hasDistance =
+            showDistance && unit.distance != null && Number.isFinite(distance);
+        const phone = String(
+            unit.contact?.phone || unit.googleData?.formattedPhoneNumber || "",
+          ),
+          phoneDigits = phone.replace(/\D/g, ""),
+          phoneUrl =
+            /^[+()\d\s.-]+$/.test(phone) &&
+            phoneDigits.length >= 7 &&
+            phoneDigits.length <= 15
+              ? "tel:" + phone.replace(/[^+\d]/g, "")
+              : null;
+        return (
+          <article
+            key={unit._id}
+            className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md motion-reduce:transition-none"
+          >
+            <div className="p-3 sm:p-4">
+              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium leading-4">
+                <span className="inline-flex items-center gap-1.5 text-slate-600">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+                    <FiPlus aria-hidden="true" className="h-3.5 w-3.5" />
+                  </span>
+                  {unit.type || "Centre"}
+                </span>
+                {["NABH", "NABL"].includes(unit.accreditation) ? (
+                  <span className="rounded-md bg-teal-50 px-1.5 py-0.5 font-semibold text-teal-800">
+                    {unit.accreditation}
+                  </span>
+                ) : null}
+                {unit.status && !["Active", "Unknown"].includes(unit.status) ? (
+                  <span className="rounded-md bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-800">
+                    {unit.status}
+                  </span>
+                ) : null}
+                {hasDistance ? (
+                  <span className="ml-auto rounded-md bg-indigo-50 px-1.5 py-0.5 font-semibold tabular-nums text-indigo-700">
+                    {(distance / 1000).toFixed(1)} km away
+                  </span>
+                ) : null}
+              </div>
+              <h3 className="text-[13px] font-semibold leading-5 text-slate-950 sm:text-[15px]">
+                {unit.name}
+              </h3>
+              {address ? (
+                <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-[18px] text-slate-500 sm:text-[13px] sm:leading-5">
+                  <FiMapPin
+                    className="mt-0.5 shrink-0 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0">{address}</span>
+                </p>
+              ) : null}
+              {specialties ? (
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-controls={prefix + unit._id}
+                  aria-label={
+                    (isExpanded ? "Collapse" : "Show all") +
+                    " specialties for " +
+                    unit.name
+                  }
+                  onClick={() => setExpanded(isExpanded ? null : unit._id)}
+                  className="relative mt-3 min-h-11 w-full rounded-lg bg-slate-50 px-2.5 py-2 pr-7 text-left hover:bg-indigo-50/60"
+                >
+                  <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Empanelled for
+                  </span>
+                  <span
+                    id={prefix + unit._id}
+                    className={
+                      "text-xs leading-[18px] text-slate-700 " +
+                      (isExpanded ? "block" : "line-clamp-2")
+                    }
+                  >
+                    {specialties}
+                  </span>
+                  <FiChevronDown
+                    aria-hidden="true"
+                    className={
+                      "absolute right-2.5 top-3 text-indigo-600 " +
+                      (isExpanded ? "rotate-180" : "")
+                    }
+                  />
+                </button>
+              ) : null}
+            </div>
+            <div className="border-t border-slate-100 bg-slate-50/50 px-3 py-2 sm:px-4">
+              <div
+                className={
+                  "grid items-center gap-1.5 " +
+                  (phoneUrl
+                    ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px_44px]"
+                    : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px]")
+                }
+              >
+                {url ? (
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-indigo-700 px-2 text-xs font-semibold text-white hover:bg-indigo-800"
+                  >
+                    Directions <FiArrowUpRight aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span className="flex min-h-11 items-center justify-center text-center text-xs text-slate-500">
+                    Map not listed
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onMoreOptions(unit)}
+                  aria-label={"View details for " + unit.name}
+                  className="min-h-11 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 hover:border-indigo-200 hover:text-indigo-700"
+                >
+                  Details
+                </button>
+                {phoneUrl ? (
+                  <a
+                    href={phoneUrl}
+                    aria-label={"Call " + unit.name + " at " + phone}
+                    title={"Call " + phone}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-indigo-700"
+                  >
+                    <FiPhone aria-hidden="true" />
+                  </a>
+                ) : null}
+                <CghsShareButton
+                  title={unit.name}
+                  text={[
+                    unit.name,
+                    address,
+                    specialties ? "Empanelled for: " + specialties : "",
+                  ]
+                    .filter(Boolean)
+                    .join("\n")}
+                  url={url || undefined}
+                  label={"Share " + unit.name}
+                />
+              </div>
+            </div>
+          </article>
+        );
+      })}
     </div>
   );
-};
-
+}
 CghsUnitTable.propTypes = {
   units: PropTypes.array.isRequired,
   onMoreOptions: PropTypes.func.isRequired,
   showDistance: PropTypes.bool,
   totalCount: PropTypes.number,
 };
-
-export default CghsUnitTable;

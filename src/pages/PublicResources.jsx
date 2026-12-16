@@ -1,71 +1,68 @@
-import { SERVER_ORIGIN } from "../util/serverConfig.js";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import {
-  AiOutlineSearch,
-  AiOutlineClose,
-  AiOutlineArrowRight,
-} from "react-icons/ai";
-// import { FaBookOpen } from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { FiArrowRight, FiFileText, FiSearch, FiX } from "react-icons/fi";
 import { Helmet } from "react-helmet-async";
+import axios from "axios";
 import PageFeedback from "../components/PageFeedback";
+import { pageFrame } from "../components/layout/pageFrame";
+import { action, focus } from "../components/navigation/ui";
+import { SERVER_ORIGIN } from "../util/serverConfig.js";
 
-const BASE_URL = SERVER_ORIGIN;
-// const BASE_URL = "http://localhost:5000";
+const directoryPath = "/pages/public/resources";
+const endpoint = SERVER_ORIGIN + "/api/v1/public/resources";
+const control = action + " bg-us27-brand/5 text-us27-brand hover:bg-us27-brand/10 " + focus;
 
-const getIconForRule = (rule) => {
-  if (rule.title.toLowerCase().includes("constitution")) {
-    return "🇮🇳"; // or use 🇮🇳, 🏛️, 📜 based on your preference
-  }
+function documentType(rule) {
+  return rule.type?.trim() || "Rule";
+}
 
-  const iconMap = {
-    Rule: "📘",
-    Act: "📜",
-    Manual: "🧾",
-    Circular: "📄",
-    Order: "🗂️",
-  };
-
-  return iconMap[rule.type] || "📚";
-};
-
-const PublicResources = () => {
-  const [resources, setResources] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const fetchResources = async () => {
-      try {
-        const res = await axios.get(`${BASE_URL}/api/v1/public/resources`);
-        setResources(
-          res.data.filter(
-            (rule) => rule.description && rule.description.trim().length > 0,
-          ),
-        );
-      } catch (err) {
-        console.error("Failed to fetch resources", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchResources();
-  }, []);
-
-  const filteredResources = resources.filter((rule) => {
-    const lower = searchTerm.toLowerCase();
-    return (
-      rule.title.toLowerCase().includes(lower) ||
-      rule.description?.toLowerCase().includes(lower) ||
-      rule.tags?.some((tag) => tag.toLowerCase().includes(lower))
-    );
+export default function PublicResources() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [request, setRequest] = useState({ status: "loading", resources: [] });
+  const [attempt, setAttempt] = useState(0);
+  const searchInput = useRef(null);
+  const query = searchParams.get("q") || "";
+  const type = searchParams.get("type") || "";
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const types = [...new Set(request.resources.map(documentType))].sort();
+  const matches = request.resources.filter((rule) => {
+    if (type && documentType(rule) !== type) return false;
+    const text = [rule.title, rule.description, rule.authority, ...(rule.tags ?? [])]
+      .join(" ").toLowerCase();
+    return terms.every((term) => text.includes(term));
   });
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setRequest({ status: "loading", resources: [] });
+
+    axios.get(endpoint, { signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      const resources = data.filter((rule) => rule.description?.trim());
+      setRequest({ status: "ready", resources });
+    }).catch(() => {
+      if (!controller.signal.aborted) setRequest({ status: "error", resources: [] });
+    });
+
+    return () => controller.abort();
+  }, [attempt]);
+
+  function updateFilters({ nextQuery = query, nextType = type }) {
+    const next = new URLSearchParams(searchParams);
+    if (nextQuery) next.set("q", nextQuery);
+    else next.delete("q");
+    if (nextType) next.set("type", nextType);
+    else next.delete("type");
+    setSearchParams(next, { replace: true });
+  }
+
+  function resetFilters(nextType) {
+    updateFilters({ nextQuery: "", nextType });
+    searchInput.current?.focus();
+  }
+
   return (
-    <div className="p-4 md:p-8 md:w-11/12  min-h-screen mx-auto">
+    <section aria-labelledby="resource-directory-title" className={pageFrame + " py-5 text-us27-ink sm:py-8"}>
       <Helmet>
         {/* Primary */}
         <title>
@@ -149,132 +146,131 @@ const PublicResources = () => {
   `}</script>
       </Helmet>
 
-      <div className="py-1">
-        <div className="mx-auto max-w-4xl text-center mb-10">
-          {/* Title */}
-          <h1 className="text-3xl md:text-4xl font-bold tracking-normal text-gray-800 mb-2">
-            <span role="img" aria-label="resources" className="mr-2">
-              📑
-            </span>
-            Resources
-          </h1>
+      <header className="max-w-prose">
+        <h1 id="resource-directory-title" className="text-2xl font-bold tracking-tight text-us27-brand sm:text-4xl">
+          Government rules &amp; references
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-us27-muted sm:text-base">
+          Find rules, acts, manuals and orders for government work and LDCE preparation.
+        </p>
+      </header>
 
-          {/* Subtitle */}
-          <p className="text-gray-600 text-sm md:text-base leading-relaxed mb-6">
-            Your central hub for all essential Government Rules and Regulations.
-            Easily navigate and stay informed.
-          </p>
-
-          {/* Search Input */}
-          <div className="relative w-full">
+      <div
+        role="search"
+        aria-label="Government rules and references"
+        className="mt-5 grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,16rem)] sm:items-end"
+      >
+        <div className="min-w-0">
+          <label htmlFor="resource-query" className="block text-sm font-semibold text-us27-brand">
+            Search references
+          </label>
+          <div className="mt-1.5 flex min-w-0 items-center rounded-lg border border-us27-line bg-white px-1">
+            <FiSearch aria-hidden="true" className="mx-2 h-4 w-4 shrink-0 text-us27-muted" />
             <input
-              type="text"
-              placeholder="Search titles, summaries..."
-              className="w-full pl-10 pr-10 py-2.5 md:py-3 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 shadow-sm text-sm sm:text-base transition-all"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              ref={searchInput}
+              id="resource-query"
+              type="search"
+              value={query}
+              onChange={(event) => updateFilters({ nextQuery: event.target.value })}
+              placeholder="Title, keyword or issuing body"
+              className={"min-h-11 min-w-0 flex-1 rounded-md bg-transparent py-2 pr-2 text-base placeholder:text-us27-muted [&::-webkit-search-cancel-button]:hidden " + focus}
             />
-
-            {/* Search Icon (left) */}
-            <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-gray-400">
-              <AiOutlineSearch className="h-5 w-5" />
-            </div>
-
-            {/* Clear Button (right) */}
-            {searchTerm && (
+            {query && (
               <button
-                onClick={() => setSearchTerm("")}
-                className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-gray-700 focus:outline-none"
+                type="button"
+                aria-label="Clear search"
+                onClick={() => resetFilters(type)}
+                className={"grid h-11 w-11 shrink-0 place-items-center rounded-md text-us27-brand hover:bg-slate-100 " + focus}
               >
-                <AiOutlineClose className="h-5 w-5" />
+                <FiX aria-hidden="true" className="h-4 w-4" />
               </button>
             )}
           </div>
         </div>
-      </div>
-      {loading ? (
-        <p className="text-center">Loading...</p>
-      ) : filteredResources.length === 0 ? (
-        <p className="text-center text-gray-500">No matching rules found.</p>
-      ) : (
-        <div className=" grid gap-4 lg:gap-6 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xlg:grid-cols-5">
-          {filteredResources.map((rule) => (
-            <div
-              key={rule.slug}
-              className="rounded-2xl ring-1 ring-blue-100 bg-white p-4 shadow-sm hover:shadow-md hover:scale-[1.01] transition-all duration-200 flex flex-col justify-between"
-            >
-              {/* Title Section */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg sm:text-2xl">
-                    {getIconForRule(rule)}
-                  </span>
-                  <h2 className="text-sm sm:text-lg font-semibold text-gray-700 line-clamp-2">
-                    {rule.title}
-                  </h2>
-                </div>
-                {/* Type Badge */}
-                <span className=" hidden md:inline-block ml-2 text-xs font-medium bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
-                  {rule.type || "Rule"}
-                </span>
-              </div>
-
-              {/* Description */}
-              <p className="text-xs md:text-sm text-gray-600 line-clamp-4 md:line-clamp-3 mb-4 leading-snug">
-                {rule.description}
-              </p>
-
-              {/* Button */}
-              <button
-                onClick={() => navigate(`/pages/public/resources/${rule.slug}`)}
-                className="text-xs md:text-base group inline-flex items-center justify-center gap-2 font-medium px-2 md:px-4 py-2 rounded-md border border-cyan-600 text-cyan-700 bg-white hover:bg-cyan-50 transition-colors duration-200"
-              >
-                See Complete
-                <AiOutlineArrowRight className="text-sm md:text-base group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-          ))}
+        <div className="min-w-0">
+          <label htmlFor="resource-type" className="block text-sm font-semibold text-us27-brand">
+            Document type
+          </label>
+          <select
+            id="resource-type"
+            value={type}
+            onChange={(event) => updateFilters({ nextType: event.target.value })}
+            className={"mt-1.5 min-h-11 w-full rounded-lg border border-us27-line bg-white px-3 py-2 text-base " + focus}
+          >
+            <option value="">All types</option>
+            {type && !types.includes(type) && <option value={type}>{type}</option>}
+            {types.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
         </div>
-      )}
-
-      <blockquote className="px-4 mt-16 text-xl italic font-semibold text-gray-500">
-        <hr className="h-px my-8 bg-gray-200 border-0 "></hr>
-        <p className="text-center">We are in process of adding more rules...</p>
-        <hr className="h-px my-8 bg-gray-200 border-0 "></hr>
-      </blockquote>
-
-      <div className="mt-24 bg-gradient-to-r from-cyan-50 to-blue-50 border border-blue-100 rounded-xl shadow-md p-6 my-8 max-w-4xl mx-auto">
-        <h2 className="text-sm md:text-xl font-semibold text-blue-800 mb-3 text-center">
-          Why This Matters? 🤔💭
-        </h2>
-        <p className="text-xs md:text-base text-gray-700 leading-relaxed">
-          Government rules and guidelines, frequently needed for Secretariat
-          work, are freely available but scattered across various platforms —
-          often buried in unsearchable or hard-to-navigate PDFs. At{" "}
-          <span className="font-medium text-blue-900">UnderSigned</span>, our
-          mission is to build a
-          <span className="font-semibold text-blue-700">
-            {" "}
-            unified, searchable, and free repository{" "}
-          </span>
-          of publicly available government content — from rules and circulars to
-          manuals and notifications. We believe access to such knowledge should
-          be
-          <span className="font-semibold text-pink-700">
-            {" "}
-            effortless, empowering,{" "}
-          </span>
-          and{" "}
-          <span className="font-semibold text-pink-700">
-            {" "}
-            freely available
-          </span>{" "}
-          to every government employee .
-        </p>
       </div>
-      <PageFeedback pageSlug="/main_resource page" />
-    </div>
-  );
-};
 
-export default PublicResources;
+      <div className="mt-5 border-t border-us27-line pt-3">
+        {request.status === "loading" && (
+          <p role="status" className="text-sm text-us27-muted">Loading references…</p>
+        )}
+        {request.status === "error" && (
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p role="alert" className="text-sm font-semibold text-us27-brand">Couldn’t load references.</p>
+            <button
+              type="button"
+              className={control + " mt-2"}
+              onClick={() => {
+                searchInput.current?.focus();
+                setAttempt((value) => value + 1);
+              }}
+            >
+              Retry loading references
+            </button>
+          </div>
+        )}
+        {request.status === "ready" && (
+          matches.length ? (
+            <>
+              <p className="mb-1 text-sm tabular-nums text-us27-muted">
+                {matches.length} {matches.length === 1 ? "reference" : "references"}
+                {matches.length < request.resources.length && " of " + request.resources.length}
+              </p>
+              <ul className="grid min-w-0 gap-x-6 lg:grid-cols-2">
+                {matches.map((rule) => (
+                  <li key={rule.slug} className="min-w-0 border-b border-us27-line">
+                    <Link
+                      to={directoryPath + "/" + encodeURIComponent(rule.slug)}
+                      state={{ resourceDirectorySearch: searchParams.toString() }}
+                      aria-label={"Read " + rule.title}
+                      className={"flex h-full min-w-0 items-start gap-3 rounded-md px-1 py-3 no-underline hover:bg-us27-brand/5 sm:px-3 sm:py-4 " + focus}
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-us27-brand/5 text-us27-brand">
+                        <FiFileText aria-hidden="true" className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                        <h2 className="text-base font-semibold leading-snug text-us27-brand sm:text-lg">{rule.title}</h2>
+                        <p className="mt-1 text-sm text-us27-muted">
+                          {documentType(rule)}{rule.authority && " · " + rule.authority}
+                        </p>
+                        <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-us27-muted">{rule.description}</p>
+                      </div>
+                      <FiArrowRight aria-hidden="true" className="mt-2 h-4 w-4 shrink-0 text-us27-brand" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <div className="rounded-lg bg-slate-50 p-4">
+              <p className="text-sm font-semibold text-us27-brand">
+                {request.resources.length ? "No references match those filters." : "No references are available yet."}
+              </p>
+              {!!request.resources.length && (
+                <button type="button" onClick={() => resetFilters("")} className={control + " mt-2"}>
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )
+        )}
+      </div>
+
+      <PageFeedback pageSlug="/main_resource page" />
+    </section>
+  );
+}

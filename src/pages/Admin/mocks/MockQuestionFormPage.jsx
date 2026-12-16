@@ -1,3 +1,4 @@
+import { ADMIN_ACTION, ADMIN_INPUT, ADMIN_SELECT } from "../components/AdminUi";
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -205,20 +206,20 @@ function MockQuestionFormPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-lg border bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+    <div className="space-y-5 min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="flex flex-col gap-3 rounded-lg border bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between flex-wrap">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-semibold text-slate-900 !font-sans break-words text-left">
             {isEditMode ? "Edit Question" : "Add Question"}
           </h2>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-slate-500">
             Add question text, options, correct answer and explanation.
           </p>
         </div>
 
         <Link
           to={`/adminDashboard/mocks/${mockTestId}/questions`}
-          className="inline-flex w-fit items-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          className="inline-flex w-fit items-center gap-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <FaArrowLeft />
           Back to Questions
@@ -247,15 +248,18 @@ function MockQuestionFormPage() {
           />
 
           <div className="mt-5">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <label className="text-sm font-semibold text-gray-700">
+            <div className="mb-2 flex items-center justify-between gap-3 flex-wrap gap-2">
+              <label className="text-sm font-semibold text-slate-700">
                 Options <span className="text-red-600">*</span>
               </label>
 
               <button
                 type="button"
                 onClick={addOption}
-                className="inline-flex items-center gap-1 rounded border border-teal-200 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+                className={
+                  ADMIN_ACTION +
+                  " inline-flex items-center gap-1 rounded border border-teal-200 px-2.5 py-1.5 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+                }
               >
                 <FaPlus />
                 Add Option
@@ -264,28 +268,31 @@ function MockQuestionFormPage() {
 
             <div className="space-y-3">
               {form.options.map((option, index) => (
-                <div key={index} className="flex gap-2">
-                  <label className="flex w-full items-center gap-2 rounded-md border border-gray-300 px-3 py-2">
+                <div key={index} className="flex gap-2 flex-wrap">
+                  <label className="flex w-full items-center gap-2 rounded-md border border-slate-300 px-3 py-2">
                     <input
                       type="radio"
                       name="correctOptionIndex"
                       checked={Number(form.correctOptionIndex) === index}
                       onChange={() => updateField("correctOptionIndex", index)}
-                      className="h-4 w-4 text-teal-600 focus:ring-teal-500"
+                      className="h-4 w-4 text-teal-600 focus:ring-teal-500 accent-indigo-600"
                     />
 
-                    <span className="w-6 text-sm font-semibold text-gray-600">
+                    <span className="w-6 text-sm font-semibold text-slate-600">
                       {String.fromCharCode(65 + index)}.
                     </span>
 
                     <input
+                      aria-label={`Option ${String.fromCharCode(65 + index)}`}
                       type="text"
                       value={option.optionText}
                       onChange={(event) =>
                         updateOption(index, event.target.value)
                       }
                       placeholder={`Option ${String.fromCharCode(65 + index)}`}
-                      className="w-full border-0 text-sm focus:outline-none focus:ring-0"
+                      className={
+                        ADMIN_INPUT + " w-full border-0 text-sm focus:ring-0"
+                      }
                     />
                   </label>
 
@@ -293,7 +300,10 @@ function MockQuestionFormPage() {
                     type="button"
                     onClick={() => removeOption(index)}
                     disabled={form.options.length <= 2}
-                    className="rounded-md border border-red-200 px-3 text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={
+                      ADMIN_ACTION +
+                      " rounded-md border border-red-200 px-3 text-red-700 hover:bg-red-50"
+                    }
                     title="Remove option"
                   >
                     <FaTrash />
@@ -314,7 +324,7 @@ function MockQuestionFormPage() {
               </p>
             ) : null}
 
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-2 text-xs text-slate-500">
               Select the radio button beside the correct option.
             </p>
           </div>
@@ -371,32 +381,36 @@ function MockQuestionFormPage() {
             />
           </div>
 
-          <label className="mt-5 flex items-center gap-3 rounded-md border bg-gray-50 p-3 text-sm">
+          <label className="mt-5 flex items-center gap-3 rounded-md border bg-slate-50 p-3 text-sm">
             <input
               type="checkbox"
               checked={form.isActive}
               onChange={(event) =>
                 updateField("isActive", event.target.checked)
               }
-              className="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+              className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 accent-indigo-600"
             />
-            <span className="font-semibold text-gray-800">
+            <span className="font-semibold text-slate-800">
               Question is active
             </span>
           </label>
 
-          <div className="mt-6 flex justify-end gap-3">
+          <div className="mt-6 flex justify-end gap-3 flex-wrap">
             <Link
               to={`/adminDashboard/mocks/${mockTestId}/questions`}
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </Link>
 
             <button
+              aria-label="Save"
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className={
+                ADMIN_ACTION +
+                " inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+              }
             >
               <FaSave />
               {saving ? "Saving..." : "Save Question"}
@@ -430,7 +444,7 @@ function FieldWrapper({ label, name, required = false, error, children }) {
     <div>
       <label
         htmlFor={name}
-        className="mb-1 block text-sm font-semibold text-gray-700"
+        className="mb-1 block text-sm font-semibold text-slate-700"
       >
         {label}
         {required ? <span className="text-red-600"> *</span> : null}
@@ -453,7 +467,10 @@ function TextField({ label, name, value, error, required = false, onChange }) {
         type="text"
         value={value}
         onChange={(event) => onChange(name, event.target.value)}
-        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+        className={
+          ADMIN_INPUT +
+          " w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+        }
       />
     </FieldWrapper>
   );
@@ -468,7 +485,10 @@ function NumberField({ label, name, value, error, min = 0, onChange }) {
         min={min}
         value={value}
         onChange={(event) => onChange(name, event.target.value)}
-        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+        className={
+          ADMIN_INPUT +
+          " w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+        }
       />
     </FieldWrapper>
   );
@@ -490,7 +510,10 @@ function TextareaField({
         rows={rows}
         value={value}
         onChange={(event) => onChange(name, event.target.value)}
-        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+        className={
+          ADMIN_INPUT +
+          " w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500 leading-6"
+        }
       />
     </FieldWrapper>
   );
@@ -503,7 +526,10 @@ function SelectField({ label, name, value, error, options, onChange }) {
         id={name}
         value={value}
         onChange={(event) => onChange(name, event.target.value)}
-        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+        className={
+          ADMIN_SELECT +
+          " w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+        }
       >
         {options.map((option) => (
           <option key={option.value || "blank"} value={option.value}>

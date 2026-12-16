@@ -1,140 +1,91 @@
+import { useId } from "react";
 import PropTypes from "prop-types";
-import { FaChevronUp, FaChevronDown } from "react-icons/fa";
+import { FiCheck } from "react-icons/fi";
 
 export default function QuestionCard({
   currentQuestion,
   currentQuestionIndex,
   totalQuestions,
   userAnswer,
-  showExplanation,
-  onToggleExplanation,
   onOptionClick,
-  onClearSelection,
-  onFetchAIExplanation,
   onTouchStart,
   onTouchMove,
   onTouchEnd,
-  animClass,
 }) {
+  const id = useId();
+  const countId = id + "-count";
+  const answerName = id + "-answer";
+
   return (
-    <div
-      className={` bg-white sm:p-5 ${animClass}`}
+    <section
+      aria-labelledby="topic-quiz-question-heading"
+      className="study-surface min-w-0 bg-us27-surface font-us27 text-us27-ink"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center rounded-full  px-1 py-1 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-100 sm:text-xs">
-            Question {currentQuestionIndex + 1} of {totalQuestions}
-          </div>
-        </div>
-
-        <div className="text-[11px] text-slate-400 sm:text-xs">
-          Select one option
-        </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+        <p id={countId} className="font-semibold tabular-nums text-us27-brand">
+          Question {currentQuestionIndex + 1}
+          {totalQuestions ? ` of ${totalQuestions}` : ""}
+        </p>
+        <p className="text-us27-muted">Select one answer</p>
       </div>
 
-      <p
-        className="mb-5 text-[15px] font-semibold leading-7 text-slate-800 sm:text-base md:text-lg"
-        style={{ whiteSpace: "pre-line" }}
+      <h2
+        id="topic-quiz-question-heading"
+        tabIndex={-1}
+        aria-describedby={countId}
+        className="study-copy mb-4 scroll-mt-24 whitespace-pre-line rounded-sm text-base font-semibold leading-7 text-us27-ink [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-us27-brand sm:mb-5 sm:text-lg sm:leading-8"
       >
         {currentQuestion.questionText}
-      </p>
+      </h2>
 
-      <div role="radiogroup" aria-label="Options" className="space-y-2.5">
+      <fieldset className="min-w-0 space-y-2">
+        <legend className="sr-only">
+          Answers for question {currentQuestionIndex + 1}. Choose one answer.
+        </legend>
         {currentQuestion.options.map((option, idx) => {
           const selected = userAnswer === option;
+          const letter = String.fromCharCode(65 + idx);
 
           return (
-            <button
-              key={idx}
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onOptionClick(option)}
-              className={`group flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-400 sm:px-4 sm:text-base ${
-                selected
-                  ? "border-sky-600 bg-sky-600 text-white shadow-sm"
-                  : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
-              }`}
-            >
+            <label key={idx} className="relative block min-w-0 cursor-pointer">
+              <input
+                type="radio"
+                name={answerName}
+                value={idx}
+                checked={selected}
+                onChange={() => onOptionClick(option)}
+                aria-label={`Option ${letter}: ${option}`}
+                className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+              />
               <span
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold ${
+                className={`flex min-h-11 min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-us27-brand peer-disabled:cursor-not-allowed peer-disabled:opacity-60 motion-reduce:transition-none sm:gap-3 sm:py-3 sm:text-base ${
                   selected
-                    ? "border-white/70 bg-white/20 text-white"
-                    : "border-slate-300 bg-white text-slate-600"
+                    ? "border-us27-brand bg-us27-brand/5 text-us27-ink"
+                    : "border-us27-line/80 bg-us27-surface text-us27-ink hover:border-us27-brand/40 hover:bg-slate-50"
                 }`}
               >
-                {String.fromCharCode(65 + idx)}
+                <span
+                  aria-hidden="true"
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                    selected
+                      ? "border-us27-brand bg-us27-brand text-white"
+                      : "border-us27-line bg-white text-us27-muted"
+                  }`}
+                >
+                  {selected ? <FiCheck className="h-3.5 w-3.5" /> : letter}
+                </span>
+                <span className="study-copy min-w-0 flex-1 whitespace-pre-line leading-6 [overflow-wrap:anywhere]">
+                  {option}
+                </span>
               </span>
-
-              <span className="leading-6">{option}</span>
-            </button>
+            </label>
           );
         })}
-
-        <div className="pt-1">
-          <button
-            onClick={onClearSelection}
-            disabled={userAnswer === undefined}
-            className="text-xs font-medium text-rose-700 underline underline-offset-2 disabled:text-slate-300"
-            aria-label="Clear selected option"
-          >
-            Clear selection
-          </button>
-        </div>
-      </div>
-
-      <div className="mt-5  py-4">
-        <button
-          onClick={onToggleExplanation}
-          className="mx-auto flex min-w-[132px] items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-100 px-4 py-2 text-sm font-medium text-amber-900 transition hover:bg-amber-200 sm:text-base"
-          aria-pressed={showExplanation}
-          aria-label="Toggle explanation"
-        >
-          {showExplanation ? "Hide Answer" : "Show Answer"}
-          {showExplanation ? <FaChevronUp /> : <FaChevronDown />}
-        </button>
-
-        {showExplanation && (
-          <div className="mt-4 space-y-3 text-sm text-slate-700 md:text-base">
-            <div className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 px-2 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 inline-flex h-7 w-7 items-center justify-center text-emerald-700">
-                  ✓
-                </span>
-
-                <div>
-                  <p className="text-xs font-medium text-emerald-700">
-                    Correct Answer
-                  </p>
-                  <span className="mt-1 inline-flex items-center rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-emerald-800 ring-1 ring-emerald-200 shadow-sm">
-                    {currentQuestion.correctAnswer}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => onFetchAIExplanation(currentQuestion._id)}
-                className="inline-flex max-w-48 items-center justify-center gap-1.5 rounded-full border border-white bg-amber-200 px-3 py-2 text-xs font-semibold text-emerald-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-400"
-              >
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full">
-                  ✦
-                </span>
-                Get AI Insight
-              </button>
-            </div>
-
-            <div className="rounded-lg border-l-4 border-blue-400 bg-blue-50 px-3 py-3 shadow-sm">
-              <strong className="text-blue-700">Explanation:</strong>
-              <p className="mt-1 whitespace-pre-line leading-relaxed text-slate-700">
-                {currentQuestion.explanation}
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+      </fieldset>
+    </section>
   );
 }
 
@@ -143,13 +94,8 @@ QuestionCard.propTypes = {
   currentQuestionIndex: PropTypes.number.isRequired,
   totalQuestions: PropTypes.number,
   userAnswer: PropTypes.string,
-  showExplanation: PropTypes.bool.isRequired,
-  onToggleExplanation: PropTypes.func.isRequired,
   onOptionClick: PropTypes.func.isRequired,
-  onClearSelection: PropTypes.func.isRequired,
-  onFetchAIExplanation: PropTypes.func.isRequired,
   onTouchStart: PropTypes.func.isRequired,
   onTouchMove: PropTypes.func.isRequired,
   onTouchEnd: PropTypes.func.isRequired,
-  animClass: PropTypes.string.isRequired,
 };

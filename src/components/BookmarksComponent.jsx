@@ -1,814 +1,241 @@
-import { SERVER_ORIGIN } from "../util/serverConfig.js";
-const BASE_URL = (SERVER_ORIGIN + "/api/v1");
-// // import { useState, useEffect } from "react";
-// // import axios from "axios";
-// // import PropTypes from "prop-types";
-// // import { GrCaretNext } from "react-icons/gr";
-// // import { GrCaretPrevious } from "react-icons/gr";
-
-// // const BookmarkComponent = ({ userId, topicId }) => {
-// //   const [bookmarkedQuestions, setBookmarkedQuestions] = useState([]);
-// //   const [loading, setLoading] = useState(true);
-// //   const [error, setError] = useState(null);
-// //   const [expandedQuestionId, setExpandedQuestionId] = useState(null);
-// //   //for Pagination of Bookmarks
-// //   const [currentPage, setCurrentPage] = useState(1);
-// //   const pageSize = 10; // Number of items per page
-
-// //   const token = localStorage.getItem("jwtToken");
-
-// //   const BASE_URL = "https://server-v4dy.onrender.com/api/v1"; //This is the Server Base URL
-
-// //   useEffect(() => {
-// //     const fetchBookmarks = async () => {
-// //       setLoading(true);
-// //       try {
-// //         const response = await axios.get(`${BASE_URL}/quiz/fetchAllBookmarks`, {
-// //           params: { userId, topicId },
-// //           headers: {
-// //             Authorization: `Bearer ${token}`,
-// //           },
-// //         });
-// //         //console.log(response.data);
-// //         const topicBookmark = response.data.bookmarks.find(
-// //           (bookmark) => bookmark.topic._id === topicId
-// //         );
-// //         if (topicBookmark) {
-// //           setBookmarkedQuestions(topicBookmark.questions);
-// //         } else {
-// //           setBookmarkedQuestions([]);
-// //         }
-// //       } catch (error) {
-// //         console.error("Failed to fetch bookmarks:", error);
-// //         setError("Failed to fetch bookmarks");
-// //       } finally {
-// //         setLoading(false);
-// //       }
-// //     };
-
-// //     if (userId && topicId) {
-// //       fetchBookmarks();
-// //     }
-// //   }, [userId, topicId]);
-
-// //   const toggleExpand = (questionId) => {
-// //     if (expandedQuestionId === questionId) {
-// //       setExpandedQuestionId(null);
-// //     } else {
-// //       setExpandedQuestionId(questionId);
-// //     }
-// //   };
-
-// //   const handlePageChange = (newPage) => {
-// //     setCurrentPage(newPage);
-// //   };
-// //   // Calculate the data to display for the current page
-// //   const startIndex = (currentPage - 1) * pageSize;
-// //   const endIndex = startIndex + pageSize;
-// //   const paginatedQuestions = bookmarkedQuestions.slice(startIndex, endIndex);
-// //   const totalPages = Math.ceil(bookmarkedQuestions.length / pageSize);
-
-// //   if (loading) {
-// //     return <div>Loading bookmarks...</div>;
-// //   }
-
-// //   if (error) {
-// //     return <div>{error}</div>;
-// //   }
-
-// //   if (bookmarkedQuestions.length === 0) {
-// //     return <div>No bookmarks available for this topic.</div>;
-// //   }
-
-// //   return (
-// //     <div className="min-h-screen">
-// //       <div className="bg-white rounded-lg shadow-md">
-// //         <h2 className="text-xl md:text-2xl font-bold mb-4 w-full text-center text-gray-800">
-// //           Bookmarked Questions
-// //         </h2>
-// //         {paginatedQuestions.map((question, index) => (
-// //           <div
-// //             key={index}
-// //             className="mb-4 text-sm md:text-base shadow-lg rounded-lg p-4 "
-// //           >
-// //             <p
-// //               className="cursor-pointer whitespace-pre-line font-semibold"
-// //               onClick={() => toggleExpand(question._id)}
-// //             >
-// //               {`Question ${startIndex + index + 1}: ${question.questionText}`}
-// //             </p>
-// //             {expandedQuestionId === question._id && (
-// //               <div className="mt-2 bg-gradient-to-b from-white to-slate-100 rounded-lg p-2">
-// //                 {question.options.map((option, i) => (
-// //                   <p key={i} className="text-gray-700">
-// //                     {option}
-// //                   </p>
-// //                 ))}
-// //                 <p className="mt-4 text-gray-700">
-// //                   <span className="text-green-800 font-semibold bg-green-100 rounded-md">
-// //                     {`Correct Answer: ${question.correctAnswer}`}
-// //                   </span>
-// //                   <br />
-// //                   <br />
-// //                   <span className="whitespace-pre-line">
-// //                     <strong>Explanation:</strong> {question.explanation}
-// //                   </span>
-// //                 </p>
-// //               </div>
-// //             )}
-// //           </div>
-// //         ))}
-
-// //         {/* Pagination Controls */}
-// //         <div className="flex justify-center my-4 pb-4 gap-4">
-// //           <button
-// //             disabled={currentPage === 1}
-// //             onClick={() => handlePageChange(currentPage - 1)}
-// //             className="px-4 py-2 mx-1 text-xs md:text-base bg-blue-500 text-white rounded disabled:bg-gray-400"
-// //           >
-// //             <GrCaretPrevious />
-// //           </button>
-// //           <span className="px-4 py-2 text-xs md:text-base mx-1 bg-gray-200 rounded">
-// //             Page {currentPage} of {totalPages}
-// //           </span>
-// //           <button
-// //             disabled={currentPage === totalPages}
-// //             onClick={() => handlePageChange(currentPage + 1)}
-// //             className="px-4 text-xs md:text-base py-2 mx-1 bg-blue-500 text-white rounded disabled:bg-gray-400"
-// //           >
-// //             <GrCaretNext />
-// //           </button>
-// //         </div>
-// //       </div>
-// //     </div>
-// //   );
-// // };
-
-// // BookmarkComponent.propTypes = {
-// //   userId: PropTypes.string.isRequired,
-// //   topicId: PropTypes.string.isRequired,
-// // };
-
-// // export default BookmarkComponent;
-
-// import { useState, useEffect } from "react";
-// import axios from "axios";
-// import PropTypes from "prop-types";
-// import { GrCaretNext, GrCaretPrevious } from "react-icons/gr";
-// import { AiOutlineDelete } from "react-icons/ai"; // ✅ Import delete icon
-// // import { IoMdCheckmarkCircleOutline } from "react-icons/io";
-
-// const BookmarkComponent = ({ userId, topicId }) => {
-//   const [bookmarkedQuestions, setBookmarkedQuestions] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState(null);
-//   const [expandedQuestionId, setExpandedQuestionId] = useState(null);
-//   const [currentPage, setCurrentPage] = useState(1);
-//   const pageSize = 10;
-
-//   const token = localStorage.getItem("jwtToken");
-//   const BASE_URL = "https://server-v4dy.onrender.com/api/v1"; // Server URL
-//   // const BASE_URL = "http://localhost:5000/api/v1";
-
-//   // ✅ Fetch Bookmarks on Component Mount
-//   useEffect(() => {
-//     const fetchBookmarks = async () => {
-//       setLoading(true);
-//       try {
-//         const response = await axios.get(`${BASE_URL}/quiz/fetchAllBookmarks`, {
-//           params: { userId, topicId },
-//           headers: { Authorization: `Bearer ${token}` },
-//         });
-
-//         const topicBookmark = response.data.bookmarks.find(
-//           (bookmark) => bookmark.topic._id === topicId
-//         );
-
-//         if (topicBookmark) {
-//           setBookmarkedQuestions(topicBookmark.questions);
-//         } else {
-//           setBookmarkedQuestions([]);
-//         }
-//       } catch (error) {
-//         console.error("Failed to fetch bookmarks:", error);
-//         setError("Failed to fetch bookmarks");
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
-
-//     if (userId && topicId) {
-//       fetchBookmarks();
-//     }
-//   }, [userId, topicId]);
-
-//   // ✅ Toggle Question Details
-//   const toggleExpand = (questionId) => {
-//     setExpandedQuestionId(
-//       expandedQuestionId === questionId ? null : questionId
-//     );
-//   };
-
-//   // ✅ Remove Bookmark Function
-//   const removeBookmark = async (questionId) => {
-//     try {
-//       await axios.delete(`${BASE_URL}/quiz/removeBookmark`, {
-//         data: { userId, topicId, questionId },
-//         headers: { Authorization: `Bearer ${token}` },
-//       });
-
-//       // ✅ Update UI after removal
-//       setBookmarkedQuestions((prev) =>
-//         prev.filter((question) => question._id !== questionId)
-//       );
-//     } catch (error) {
-//       console.error("Failed to remove bookmark:", error);
-//       alert("Failed to remove bookmark. Try again.");
-//     }
-//   };
-
-//   // ✅ Pagination Logic
-//   const startIndex = (currentPage - 1) * pageSize;
-//   const endIndex = startIndex + pageSize;
-//   const paginatedQuestions = bookmarkedQuestions.slice(startIndex, endIndex);
-//   const totalPages = Math.ceil(bookmarkedQuestions.length / pageSize);
-
-//   // ✅ Loading & Error States
-//   if (loading) return <div>Loading bookmarks...</div>;
-//   if (error) return <div>{error}</div>;
-//   if (bookmarkedQuestions.length === 0)
-//     return <div>No bookmarks available for this topic.</div>;
-
-//   return (
-//     <div className="min-h-screen bg-white">
-//       {/* <div className="bg-white rounded-lg shadow-md"> */}
-//       {/* <h2 className="text-xl md:text-2xl font-bold mb-4 w-full text-center text-gray-800">
-//         Bookmarked Questions
-//       </h2> */}
-
-//       {paginatedQuestions.map((question, index) => (
-//         <div
-//           key={index}
-//           className="mb-4 text-sm md:text-base shadow-lg rounded-lg p-4 "
-//         >
-//           <div className="flex justify-between items-end ">
-//             <p
-//               className="cursor-pointer font-semibold text-gray-900 whitespace-pre-line"
-//               onClick={() => toggleExpand(question._id)}
-//             >
-//               {`Q${startIndex + index + 1}: ${question.questionText}`}
-//             </p>
-//             <button
-//               onClick={() => removeBookmark(question._id)}
-//               className="bg-red-200 text-red-600 hover:text-red-800 transition duration-200 ease-in-out p-1 rounded-md"
-//             >
-//               <AiOutlineDelete className="text-lg" />
-//             </button>
-//           </div>
-
-//           {expandedQuestionId === question._id && (
-//             // <div className="mt-2 bg-gray-50 rounded-lg p-2">
-//             //   {question.options.map((option, i) => (
-//             //     <p key={i} className="text-gray-700">
-//             //       {option}
-//             //     </p>
-//             //   ))}
-//             //   <p className="mt-4 text-gray-700">
-//             //     <span className="text-green-800 font-semibold bg-green-100 rounded-md px-2 py-1">
-//             //       {`Correct Answer: ${question.correctAnswer}`}
-//             //     </span>
-//             //     <br />
-//             //     <br />
-//             //     <span className="whitespace-pre-line">
-//             //       <strong>Explanation:</strong> {question.explanation}
-//             //     </span>
-//             //   </p>
-//             // </div>
-//             <div className="mt-2 bg-gray-50 rounded-lg p-4 shadow-sm">
-//               <ul className="list-disc list-inside text-gray-700 space-y-1">
-//                 {question.options.map((option, i) => (
-//                   <li
-//                     key={i}
-//                     className="px-2 py-1 rounded-md hover:bg-gray-100 transition"
-//                   >
-//                     {option}
-//                   </li>
-//                 ))}
-//               </ul>
-
-//               <p className="mt-4 text-gray-700 space-y-3">
-//                 {/* Answer Section */}
-//                 <span className="flex items-center gap-2 bg-green-50 border-l-4 border-green-500 rounded-md px-3 py-2 shadow-sm">
-//                   <span className="font-bold text-green-700">
-//                     Correct Answer: <br />
-//                     <span className="text-green-700 font-normal mt-1">
-//                       {question.correctAnswer}
-//                     </span>
-//                   </span>
-//                 </span>
-
-//                 {/* Explanation Section */}
-//                 <div className="bg-blue-50 border-l-4 border-blue-400 rounded-md px-3 py-2 shadow-sm">
-//                   <strong className="text-blue-700">Explanation:</strong>
-//                   <p className="text-gray-700 mt-1 whitespace-pre-line leading-relaxed">
-//                     {question.explanation}
-//                   </p>
-//                 </div>
-//               </p>
-//             </div>
-//           )}
-//         </div>
-//       ))}
-
-//       {/* Pagination Controls */}
-//       <div className="flex justify-center my-4 pb-4 gap-4">
-//         <button
-//           disabled={currentPage === 1}
-//           onClick={() => setCurrentPage(currentPage - 1)}
-//           className="px-4 py-2 mx-1 text-xs md:text-base bg-blue-500 text-white rounded-full disabled:bg-gray-400"
-//         >
-//           <GrCaretPrevious />
-//         </button>
-//         <span className="px-4 py-2 text-xs md:text-base mx-1 bg-gray-200 rounded">
-//           Page {currentPage} of {totalPages}
-//         </span>
-//         <button
-//           disabled={currentPage === totalPages}
-//           onClick={() => setCurrentPage(currentPage + 1)}
-//           className="px-4 text-xs md:text-base py-2 mx-1 bg-blue-500 text-white rounded-full disabled:bg-gray-400"
-//         >
-//           <GrCaretNext />
-//         </button>
-//       </div>
-//     </div>
-//     // </div>
-//   );
-// };
-
-// BookmarkComponent.propTypes = {
-//   userId: PropTypes.string.isRequired,
-//   topicId: PropTypes.string.isRequired,
-// };
-
-// export default BookmarkComponent;
-
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import PropTypes from "prop-types";
-import { GrCaretNext, GrCaretPrevious } from "react-icons/gr";
-import { AiOutlineDelete } from "react-icons/ai";
-import { FiSearch, FiX } from "react-icons/fi";
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { API_BASE_URL } from "../util/serverConfig";
+import { HomeButton } from "./homepage/HomeControls";
+import { focus } from "./homepage/ui";
+import { DESKTOP_NAV_QUERY } from "./navigation/navigationModel";
+import BookmarkQuestionReader, { RemoveBookmarkDialog } from "./quiz/BookmarkQuestionReader";
+import { QUIZ_BOOKMARK_REMOVED_EVENT } from "./quiz/quizEvents";
 
-const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const highlight = (text = "", term = "") => {
-  if (!term) return [text];
-  const safe = escapeRegExp(term);
-  const regex = new RegExp(`(${safe})`, "gi");
-  const parts = text.split(regex);
-  return parts.map((part, i) =>
-    i % 2 === 1 ? (
-      <mark key={i} className="bg-yellow-200 rounded px-0.5">
-        {part}
-      </mark>
-    ) : (
-      <span key={i}>{part}</span>
-    )
-  );
-};
+const pageSize = 10;
+const bookmarkPath = API_BASE_URL + "/quiz";
+const rowId = id => "saved-question-" + id;
 
-const SkeletonRow = () => (
-  <div className="mb-4 p-4 rounded-lg border bg-white">
-    <div className="animate-pulse space-y-3">
-      <div className="h-4 bg-gray-200 rounded w-5/6" />
-      <div className="h-3 bg-gray-100 rounded w-3/5" />
-      <div className="h-16 bg-gray-50 rounded" />
-    </div>
-  </div>
-);
-
-const BookmarkComponent = ({ userId, topicId, attemptedIds = [] }) => {
-  // data
-  const [bookmarkedQuestions, setBookmarkedQuestions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // UI state
-  const [expandedId, setExpandedId] = useState(null);
-
-  // controls (no sorting; we keep API order exactly)
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  // const [explanationOnly, setExplanationOnly] = useState(false);
-  const [attemptedFilter, setAttemptedFilter] = useState("all"); // "all" | "attempted" | "unattempted"
-  const [pageSize, setPageSize] = useState(10);
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const searchInputRef = useRef(null);
+export default function BookmarksComponent({ userId, topicId }) {
   const token = localStorage.getItem("jwtToken");
+  const [questions, setQuestions] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [request, retry] = useState(0);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState(null);
+  const [mobileReading, setMobileReading] = useState(false);
+  const [removeId, setRemoveId] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState("");
+  const listHeading = useRef(null);
+  const questionHeading = useRef(null);
+  const returnPoint = useRef(null);
+  const focusAfterRender = useRef(null);
 
-  const [confirm, setConfirm] = useState({ open: false, id: null });
-
-  const openConfirm = (id) => setConfirm({ open: true, id });
-  const closeConfirm = () => setConfirm({ open: false, id: null });
-
-  const confirmDelete = async () => {
-    if (!confirm.id) return;
-    await removeBookmark(confirm.id);
-    closeConfirm();
-  };
-
-  // fetch topic-wise bookmarks
   useEffect(() => {
-    let ok = true;
-    const run = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await axios.get(`${BASE_URL}/quiz/fetchAllBookmarks`, {
-          params: { userId, topicId },
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const t = res.data?.bookmarks?.find((b) => b.topic?._id === topicId);
-        if (ok) setBookmarkedQuestions(t ? t.questions || [] : []);
-      } catch (e) {
-        console.error(e);
-        if (ok) setError("Failed to fetch bookmarks");
-      } finally {
-        if (ok) setLoading(false);
+    const controller = new AbortController();
+    axios.get(bookmarkPath + "/fetchAllBookmarks", {
+      params: { userId, topicId },
+      headers: { Authorization: "Bearer " + token },
+      signal: controller.signal,
+      timeout: 15000,
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data?.bookmarks)) {
+        setLoadError(true);
+        return;
       }
-    };
-    if (userId && topicId) run();
-    return () => {
-      ok = false;
-    };
-  }, [userId, topicId]);
+      const entry = data.bookmarks.find(bookmark => bookmark?.topic?._id === topicId);
+      // Older backends may omit a removed reference or return it without a question document.
+      const saved = Array.isArray(entry?.questions) ? entry.questions : [];
+      setQuestions(saved.filter(question =>
+        typeof question?._id === "string" && typeof question.questionText === "string"));
+    }).catch(() => { if (!controller.signal.aborted) setLoadError(true); });
+    return () => controller.abort();
+  }, [userId, topicId, token, request]);
 
-  // debounce search
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(query.trim()), 300);
-    return () => clearTimeout(t);
-  }, [query]);
-
-  // keyboard shortcuts
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "/") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-      if (e.key === "Escape") setQuery("");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const toggleExpand = useCallback(
-    (id) => setExpandedId((prev) => (prev === id ? null : id)),
-    []
-  );
-
-  // single delete (optimistic)
-  const removeBookmark = useCallback(
-    async (questionId) => {
-      const prev = bookmarkedQuestions;
-      setBookmarkedQuestions((qs) => qs.filter((q) => q._id !== questionId));
-      try {
-        await axios.delete(`${BASE_URL}/quiz/removeBookmark`, {
-          data: { userId, topicId, questionId },
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch (e) {
-        console.error("Failed to remove bookmark:", e);
-        alert("Failed to remove bookmark. Reverting.");
-        setBookmarkedQuestions(prev);
-      }
-    },
-    [bookmarkedQuestions, userId, topicId]
-  );
-
-  // filter + search (no sorting; preserve API order)
-  const filtered = useMemo(() => {
-    const q = debouncedQuery.toLowerCase();
-    let out = bookmarkedQuestions;
-
-    // if (explanationOnly) {
-    //   out = out.filter((qn) => (qn.explanation || "").trim().length > 0);
-    // }
-
-    if (attemptedFilter !== "all" && attemptedIds.length > 0) {
-      const isAtt = (id) => attemptedIds.includes(id);
-      out = out.filter((qn) =>
-        attemptedFilter === "attempted" ? isAtt(qn._id) : !isAtt(qn._id)
-      );
-    }
-
-    if (q) {
-      out = out.filter((qn) => {
-        const hay =
-          (qn.questionText || "") +
-          " " +
-          (Array.isArray(qn.options) ? qn.options.join(" ") : "") +
-          " " +
-          (qn.explanation || "");
-        return hay.toLowerCase().includes(q);
-      });
-    }
-
-    return out; // order unchanged
-  }, [bookmarkedQuestions, debouncedQuery, attemptedFilter, attemptedIds]);
-
-  // pagination
+  const term = query.trim().toLowerCase();
+  const filtered = (questions ?? []).filter(question => !term ||
+    [question.questionText, ...(question.options ?? []), question.explanation]
+      .some(value => typeof value === "string" && value.toLowerCase().includes(term)));
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * pageSize;
-  const endIndex = startIndex + pageSize;
-  const pageItems = filtered.slice(startIndex, endIndex);
+  const visiblePage = Math.min(page, totalPages);
+  const start = (visiblePage - 1) * pageSize;
+  const visible = filtered.slice(start, start + pageSize);
+  const selected = visible.find(question => question._id === selectedId) ?? visible[0];
+  const position = selected ? start + visible.indexOf(selected) : -1;
+  const mobileReaderVisible = mobileReading && Boolean(selected);
 
-  // reset page when controls change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [debouncedQuery, attemptedFilter, pageSize]);
+  useLayoutEffect(() => {
+    const intent = focusAfterRender.current;
+    if (!intent) return;
+    focusAfterRender.current = null;
+    if (intent === "question") {
+      questionHeading.current?.focus({ preventScroll: true });
+      if (!window.matchMedia(DESKTOP_NAV_QUERY).matches) {
+        questionHeading.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      }
+      return;
+    }
+    const target = intent === "return" && returnPoint.current?.id
+      ? document.getElementById(rowId(returnPoint.current.id))
+      : null;
+    (target ?? listHeading.current)?.focus({ preventScroll: true });
+    if (intent === "list") listHeading.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (intent === "return" && returnPoint.current) {
+      window.scrollTo({ top: returnPoint.current.scroll, behavior: "instant" });
+    }
+  });
 
-  // UI states
-  if (loading) {
-    return (
-      <div className="max-w-4xl mx-auto p-4">
-        <div className="h-9 w-full bg-gray-100 rounded mb-4 animate-pulse" />
-        {[...Array(5)].map((_, i) => (
-          <SkeletonRow key={i} />
-        ))}
-      </div>
-    );
+  function changePage(nextPage) {
+    focusAfterRender.current = "list";
+    setPage(nextPage);
+    setSelectedId(null);
   }
 
-  if (error) return <div className="text-red-600 p-4">{error}</div>;
-  if (!bookmarkedQuestions || bookmarkedQuestions.length === 0)
-    return (
-      <div className="p-6 text-center text-gray-700">
-        No bookmarks available for this topic.
-      </div>
-    );
+  function openBookmark(id) {
+    if (!window.matchMedia(DESKTOP_NAV_QUERY).matches) {
+      returnPoint.current = { id, page: visiblePage, scroll: window.scrollY };
+      focusAfterRender.current = "question";
+      setMobileReading(true);
+    }
+    setSelectedId(id);
+  }
+
+  function backToBookmarks() {
+    focusAfterRender.current = "return";
+    setPage(returnPoint.current?.page ?? visiblePage);
+    setSelectedId(returnPoint.current?.id ?? null);
+    setMobileReading(false);
+  }
+
+  function moveTo(index) {
+    const question = filtered[index];
+    if (!question) return;
+    focusAfterRender.current = "question";
+    setPage(Math.floor(index / pageSize) + 1);
+    setSelectedId(question._id);
+  }
+
+  async function removeBookmark() {
+    if (!removeId || removing) return;
+    setRemoving(true);
+    setRemoveError("");
+    try {
+      await axios.delete(bookmarkPath + "/removeBookmark", {
+        data: { userId, topicId, questionId: removeId },
+        headers: { Authorization: "Bearer " + token },
+        timeout: 15000,
+      });
+      if (localStorage.getItem("jwtToken") !== token) return;
+      const remaining = filtered.length - 1;
+      focusAfterRender.current = remaining > 0 ? "question" : "list";
+      if (remaining === 0) setMobileReading(false);
+      setQuestions(items => items.filter(question => question._id !== removeId));
+      setSelectedId((filtered[position + 1] ?? filtered[position - 1])?._id ?? null);
+      setPage(remaining > 0 ? Math.floor(Math.min(position, remaining - 1) / pageSize) + 1 : 1);
+      setRemoveId(null);
+      window.dispatchEvent(new CustomEvent(QUIZ_BOOKMARK_REMOVED_EVENT, {
+        detail: { userId, topicId, questionId: removeId },
+      }));
+    } catch (error) {
+      setRemoveError(error.response?.status === 405
+        ? "Bookmark changes are unavailable in this read-only preview."
+        : "Couldn’t confirm removal. Try again.");
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Search block (own row) */}
-      <div className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b">
-        <div className="max-w-4xl mx-auto p-1 md:p-2">
-          <div className="relative mt-4">
-            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              ref={searchInputRef}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search question, options, explanation…"
-              className="w-full border rounded-lg pl-9 pr-8 py-2 text-sm"
-              aria-label="Search bookmarks"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-gray-100"
-                title="Clear"
-                aria-label="Clear search"
-              >
-                <FiX />
-              </button>
-            )}
+    <section aria-labelledby="saved-questions-heading" className="study-surface min-w-0 text-us27-ink">
+      <div className={mobileReaderVisible ? "max-lg:hidden" : undefined}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-us27-line pb-3 sm:pb-4">
+          <div className="flex min-h-11 min-w-0 items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-yellow-100 text-us27-brand">
+              <Bookmark aria-hidden="true" className="size-4" />
+            </span>
+            <h2 id="saved-questions-heading" ref={listHeading} tabIndex={-1}
+              className={"rounded-sm text-lg font-semibold text-us27-brand sm:text-xl " + focus}>Saved questions</h2>
+            {questions && <span className="rounded-md bg-slate-100 px-2 py-1 text-sm font-medium tabular-nums text-us27-muted">
+              <span className="sr-only">Saved count </span>{questions.length}
+            </span>}
           </div>
-
-          {/* Controls row: filters + page size (responsive stack) */}
-          <div className="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-3">
-              {attemptedIds.length > 0 && (
-                <select
-                  value={attemptedFilter}
-                  onChange={(e) => setAttemptedFilter(e.target.value)}
-                  className="border rounded px-2 py-2 text-sm"
-                  title="Attempted filter"
-                  aria-label="Attempted filter"
-                >
-                  <option value="all">All</option>
-                  <option value="attempted">Attempted</option>
-                  <option value="unattempted">Unattempted</option>
-                </select>
-              )}
-            </div>
-
-            <div className="flex justify-end items-center gap-2">
-              <label className="text-xs md:text-sm text-gray-600">
-                Bookmarks Per page
-              </label>
-              <select
-                value={pageSize}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                className="border rounded px-2 py-1 text-xs md:text-sm"
-                title="Items per page"
-                aria-label="Items per page"
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-              </select>
-            </div>
-          </div>
+          {questions?.length > 0 && <label className="relative w-full sm:w-72">
+            <span className="sr-only">Search saved questions</span>
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-us27-muted" />
+            <input type="search" placeholder="Search saved questions" value={query}
+              className={"min-h-11 w-full rounded-lg border border-us27-line bg-white py-2 pl-9 pr-3 text-base text-us27-ink sm:text-sm " + focus}
+              onChange={event => { setQuery(event.target.value); setPage(1); setSelectedId(null); }} />
+          </label>}
         </div>
       </div>
 
-      {/* List */}
-      <div className="max-w-4xl mx-auto p-1 md:p-3">
-        {/* Range info */}
-        <div className="mb-2 text-xs md:text-sm text-gray-500 text-right">
-          Showing {filtered.length === 0 ? 0 : startIndex + 1}–
-          {Math.min(endIndex, filtered.length)} of {filtered.length}
-          {debouncedQuery && (
-            <span className="ml-2">• Searching for “{debouncedQuery}”</span>
-          )}
+      {loadError && <div role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+        <p>Couldn’t load your bookmarks.</p>
+        <HomeButton className="mt-3" onClick={() => { setLoadError(false); retry(value => value + 1); }}>Try again</HomeButton>
+      </div>}
+      {!questions && !loadError && <p role="status" className="py-6 text-sm text-us27-muted">Loading saved questions…</p>}
+      {questions && filtered.length === 0 && (
+        <div className="mt-4 rounded-xl bg-slate-50 px-4 py-6 sm:px-6">
+          <p className="font-semibold text-us27-brand">{questions.length ? "No matching bookmarks" : "No saved questions yet"}</p>
+          <p className="mt-1 text-sm text-us27-muted">{questions.length
+            ? "Try a different search or clear it to see all saved questions."
+            : "Use Bookmark question during practice to save a question for revision."}</p>
+          {questions.length > 0 && <HomeButton className="mt-3" onClick={() => { setQuery(""); setPage(1); }}>Clear search</HomeButton>}
         </div>
-
-        {pageItems.length === 0 ? (
-          <div className="p-6 text-center text-gray-600 bg-gray-50 rounded">
-            No results. Try clearing filters or changing your search.
+      )}
+      {selected && (
+        <div className="min-w-0 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-6 lg:pt-4 xl:gap-8">
+          <div className={"min-w-0 " + (mobileReaderVisible ? "max-lg:hidden" : "")}>
+            <p aria-live="polite" className="px-1 py-3 text-sm tabular-nums text-us27-muted">
+              {start + 1}–{start + visible.length} of {filtered.length}
+            </p>
+            <ul aria-label="Saved questions" className="divide-y divide-us27-line border-y border-us27-line">
+              {visible.map((question, index) => (
+                <li key={question._id} className="min-w-0">
+                  <button id={rowId(question._id)} type="button"
+                    aria-current={question._id === selected._id ? "true" : undefined}
+                    onClick={() => openBookmark(question._id)}
+                    className={"group flex min-h-14 w-full min-w-0 items-center gap-3 px-2 py-3 text-left hover:bg-slate-50 lg:rounded-lg lg:px-3 lg:aria-[current=true]:bg-yellow-50 " + focus}>
+                    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-slate-100 text-xs font-medium tabular-nums text-us27-muted lg:group-aria-[current=true]:bg-yellow-100 lg:group-aria-[current=true]:text-us27-brand">
+                      {start + index + 1}
+                    </span>
+                    <span className="study-copy line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-snug [overflow-wrap:anywhere] sm:text-base">
+                      {question.questionText}
+                    </span>
+                    <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-us27-muted" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {totalPages > 1 && <nav aria-label="Bookmark pages" className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <HomeButton disabled={visiblePage === 1} onClick={() => changePage(visiblePage - 1)}>
+                <ChevronLeft aria-hidden="true" className="size-4" /> Previous page
+              </HomeButton>
+              <HomeButton disabled={visiblePage === totalPages} onClick={() => changePage(visiblePage + 1)}>
+                Next page <ChevronRight aria-hidden="true" className="size-4" />
+              </HomeButton>
+            </nav>}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {pageItems.map((q, idx) => {
-              const qNum = startIndex + idx + 1;
-              const attempted =
-                attemptedIds.length > 0 ? attemptedIds.includes(q._id) : null;
-
-              return (
-                <div
-                  key={q._id}
-                  className={`rounded-lg border bg-white p-3 shadow-sm ${
-                    attempted === null
-                      ? "border-gray-200"
-                      : attempted
-                      ? "border-green-200"
-                      : "border-gray-200"
-                  }`}
-                >
-                  {/* Question header row */}
-                  <div className="flex flex-col items-start text-sm">
-                    {/* Question (expand area) */}
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => toggleExpand(q._id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          toggleExpand(q._id);
-                        }
-                      }}
-                      className="flex-1 text-left font-semibold text-gray-900 whitespace-pre-line cursor-pointer"
-                      title="Expand/collapse"
-                    >
-                      <span className="mr-1 text-gray-500">Q{qNum}:</span>
-                      {highlight(q.questionText || "", debouncedQuery)}
-                    </div>
-
-                    {/* Delete button pushed right */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openConfirm(q._id);
-                      }}
-                      className="ml-auto bg-red-100 text-red-600 hover:text-red-800 transition p-1 rounded-md"
-                      title="Remove bookmark"
-                      aria-label="Remove bookmark"
-                    >
-                      <AiOutlineDelete className="text-lg" />
-                    </button>
-                  </div>
-
-                  {confirm.open && (
-                    <div
-                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-                      onClick={closeConfirm}
-                      aria-modal="true"
-                      role="dialog"
-                    >
-                      <div
-                        className="w-[92%] max-w-sm rounded-xl bg-white p-5 shadow-xl"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <h3 className="text-lg font-semibold text-gray-900">
-                          Remove bookmark?
-                        </h3>
-                        <p className="mt-2 text-sm text-gray-600">
-                          This action can’t be undone.
-                        </p>
-
-                        <div className="mt-4 flex justify-end gap-2">
-                          <button
-                            onClick={closeConfirm}
-                            className="rounded-md border px-3 py-1.5 text-sm hover:bg-gray-50"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            onClick={confirmDelete}
-                            className="rounded-md bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Meta line */}
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                    {attempted !== null && (
-                      <span
-                        className={`inline-block rounded px-1.5 py-0.5 ${
-                          attempted
-                            ? "bg-green-50 text-green-700 border border-green-200"
-                            : "bg-gray-50 text-gray-700 border border-gray-200"
-                        }`}
-                      >
-                        {attempted ? "Attempted" : "Unattempted"}
-                      </span>
-                    )}
-                    {q.createdAt &&
-                      `• ${new Date(q.createdAt).toLocaleDateString()}`}
-                  </div>
-
-                  {/* Expanded content */}
-                  {expandedId === q._id && (
-                    <div className="mt-3 bg-gray-50 rounded-lg p-1 text-sm">
-                      <ul className="list-disc list-inside text-gray-700 space-y-1">
-                        {(q.options || []).map((opt, i) => (
-                          <li
-                            key={i}
-                            className="px-2 py-1 rounded hover:bg-gray-100"
-                          >
-                            {highlight(opt, debouncedQuery)}
-                          </li>
-                        ))}
-                      </ul>
-
-                      <div className="mt-4 space-y-3">
-                        <div className="flex items-center gap-2 bg-green-50 border-l-4 border-green-500 rounded-md px-3 py-2">
-                          <span className="font-bold text-green-700">
-                            Correct Answer:
-                          </span>
-                          <span className="text-green-700">
-                            {q.correctAnswer ?? "-"}
-                          </span>
-                        </div>
-
-                        {(q.explanation || "").trim().length > 0 && (
-                          <div className="bg-blue-50 border-l-4 border-blue-400 rounded-md px-3 py-2">
-                            <strong className="text-blue-700">
-                              Explanation:
-                            </strong>
-                            <p className="text-gray-700 mt-1 whitespace-pre-line leading-relaxed">
-                              {highlight(q.explanation || "", debouncedQuery)}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className={"min-w-0 lg:sticky lg:top-4 lg:block lg:self-start " + (mobileReaderVisible
+            ? "motion-safe:transition-[transform,opacity] motion-safe:duration-200 motion-safe:max-lg:[@starting-style]:translate-x-2 motion-safe:max-lg:[@starting-style]:opacity-0"
+            : "hidden")}>
+            <HomeButton variant="text" className="mb-3 lg:hidden" onClick={backToBookmarks}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> Back to bookmarks
+            </HomeButton>
+            <BookmarkQuestionReader key={selected._id} question={selected} headingRef={questionHeading}
+              position={position} total={filtered.length} onMove={moveTo} onRemove={() => setRemoveId(selected._id)} />
           </div>
-        )}
-
-        {/* Pagination */}
-        <div className="flex justify-center my-6 gap-4">
-          <button
-            disabled={safePage === 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            className="px-4 py-2 text-xs md:text-base bg-blue-500 text-white rounded-full disabled:bg-gray-400"
-            aria-label="Previous page"
-          >
-            <GrCaretPrevious />
-          </button>
-          <span className="px-4 py-2 text-xs md:text-base bg-gray-200 rounded">
-            Page {safePage} of {totalPages}
-          </span>
-          <button
-            disabled={safePage === totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            className="px-4 py-2 text-xs md:text-base bg-blue-500 text-white rounded-full disabled:bg-gray-400"
-            aria-label="Next page"
-          >
-            <GrCaretNext />
-          </button>
         </div>
-      </div>
-    </div>
+      )}
+
+      {removeId && <RemoveBookmarkDialog removing={removing} error={removeError}
+        onCancel={() => { setRemoveId(null); setRemoveError(""); }} onConfirm={removeBookmark} />}
+    </section>
   );
-};
+}
 
-BookmarkComponent.propTypes = {
+BookmarksComponent.propTypes = {
   userId: PropTypes.string.isRequired,
   topicId: PropTypes.string.isRequired,
-  attemptedIds: PropTypes.arrayOf(PropTypes.string),
 };
 
-export default BookmarkComponent;

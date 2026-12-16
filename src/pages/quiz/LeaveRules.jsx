@@ -1,24 +1,10 @@
 import Tabs from "../../components/Tabs";
 import useAuthGuard from "../../assets/useAuthGuard";
-import PropTypes from "prop-types";
-import TopicHeading from "../../components/TopicHeading";
 
-LeaveRules.propTypes = {
-  progress: PropTypes.string,
-  quizAttempted: PropTypes.string,
-};
-
-export default function LeaveRules({ progress, quizAttempted }) {
+export default function LeaveRules() {
   const userId = useAuthGuard(); // <- handles all redirects/expiry
 
   return (
-    <div className="w-11/12 md:w-10/12 mx-auto mt-2">
-      <TopicHeading
-        topicName={"CCS Leave Rules"}
-        progress={progress}
-        quizAttempted={quizAttempted}
-      />
-      <Tabs userId={userId} topicName={"Leave_Rules"} />
-    </div>
+    <Tabs title={"CCS Leave Rules"} userId={userId} topicName={"Leave_Rules"} />
   );
 }

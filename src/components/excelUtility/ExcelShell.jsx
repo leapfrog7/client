@@ -1,3 +1,4 @@
+import { pageFrame } from "../layout/pageFrame";
 import { useState, useMemo, useEffect } from "react";
 import SafetyNotice from "./SafetyNotice";
 import ExcelUploader from "./ExcelUploader";
@@ -199,7 +200,7 @@ export default function ExcelShell() {
     <main className="min-h-screen bg-slate-50">
       {isLoading ? <WorkbookLoadingOverlay /> : null}
 
-      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <section className={pageFrame + " py-6"}>
         <div className="mb-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -230,7 +231,7 @@ export default function ExcelShell() {
           </div>
         ) : null}
 
-        <section className="mt-6 grid gap-4 xl:grid-cols-[1.15fr_0.85fr_1fr]">
+        <section className="mt-6 grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere] xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,1fr)]">
           <ExcelUploader
             isLoading={isLoading}
             hasWorkbook={hasWorkbook}

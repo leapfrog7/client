@@ -52,7 +52,7 @@ export default function Modal({ open, onClose, title, children }) {
   return createPortal(
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 max-lg:p-3"
       onMouseDown={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
@@ -64,25 +64,25 @@ export default function Modal({ open, onClose, title, children }) {
         aria-modal="true"
         aria-labelledby="modal-title"
         tabIndex={-1}
-        className="w-full max-w-3xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5"
+        className="w-full max-w-3xl max-h-[85vh] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 max-lg:flex max-lg:flex-col"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b">
+        <div className="flex items-center justify-between px-5 py-4 border-b max-lg:shrink-0 max-lg:gap-2 max-lg:px-3 max-lg:py-3">
           <h3
             id="modal-title"
-            className="text-lg md:text-xl font-semibold text-gray-900"
+            className="text-lg md:text-xl font-semibold text-gray-900 max-lg:min-w-0 max-lg:break-words max-lg:text-base"
           >
             {title}
           </h3>
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-gray-800 rounded-md px-2 py-1"
+            className="text-gray-500 hover:text-gray-800 rounded-md px-2 py-1 max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:shrink-0 max-lg:items-center max-lg:justify-center"
             aria-label="Close modal"
           >
             ✕
           </button>
         </div>
 
-        <div className="overflow-y-auto max-h-[70vh] px-5 py-4">{children}</div>
+        <div className="overflow-y-auto max-h-[70vh] px-5 py-4 max-lg:min-h-0 max-lg:flex-1 max-lg:px-3 max-lg:py-3 max-lg:[overflow-wrap:anywhere]">{children}</div>
       </div>
     </div>,
     document.body

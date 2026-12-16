@@ -1,3 +1,4 @@
+import { accessStatusMeta } from "./navigation/accessStatusMeta";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { FaHome } from "react-icons/fa";
@@ -13,37 +14,6 @@ import SignInButton from "./SignInButton";
 // };
 
 // accessStatus: "free" | "trial" | "paid" | "admin"
-const statusMeta = (status) => {
-  const s = String(status || "free").toLowerCase();
-
-  if (s === "admin")
-    return {
-      label: "Admin",
-      dot: "bg-purple-600",
-      ring: "ring-purple-200",
-    };
-
-  if (s === "ordinary")
-    return {
-      label: "Paid access",
-      dot: "bg-emerald-500",
-      ring: "ring-emerald-200",
-    };
-
-  if (s === "trial")
-    return {
-      label: "Trial access",
-      dot: "bg-amber-500",
-      ring: "ring-amber-200",
-    };
-
-  return {
-    label: "Free access",
-    dot: "bg-slate-400",
-    ring: "ring-slate-200",
-  };
-};
-
 export default function StickyMiniToolbar({
   isLoggedIn,
   username,
@@ -52,7 +22,7 @@ export default function StickyMiniToolbar({
 }) {
   if (!isLoggedIn) return null; // ✅ hide completely when logged out
   // const initials = getInitials(username);
-  const st = statusMeta(accessStatus);
+  const st = accessStatusMeta(accessStatus);
 
   return (
     <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur">
@@ -68,6 +38,7 @@ export default function StickyMiniToolbar({
               {/* ✅ Icon-only status */}
               <span
                 className={`inline-flex h-5 w-5 items-center justify-center rounded-full ring-2 ${st.ring}`}
+                role="img"
                 title={st.label}
                 aria-label={st.label}
               >

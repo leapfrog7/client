@@ -1,48 +1,159 @@
+import { pageFrame } from "../../../components/layout/pageFrame";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Results from "./Results";
-import PaperListTable from "./components/PaperListTable";
+import PaperBrowser from "./components/PaperBrowser";
+import PYQDiscoveryHeader from "./components/PYQDiscoveryHeader";
 import AttemptHistory from "./components/AttemptHistory";
 import PYQAttemptView from "./components/PYQAttemptView";
+import { HomeButton } from "../../../components/homepage/HomeControls";
+import { action, focus } from "../../../components/navigation/ui";
 import { getUserIdFromToken } from "../../../util/decodeJWT";
-import { pyq, messageFor, newRequestKey, attemptQuery } from "./pyqApi";
+import { pyq, messageFor, openFullPaper, attemptQuery } from "./pyqApi";
+
 export default function Exam() {
-  const [search] = useSearchParams(), navigate = useNavigate(), id = search.get("attempt");
-  const [papers, setPapers] = useState([]), [error, setError] = useState(""), [busy, setBusy] = useState(false), [legacy, setLegacy] = useState(null);
-  const [refresh, setRefresh] = useState(0), requestKeys = useRef(new Map()), mounted = useRef(true);
-  const fetchPapers = useCallback(async () => { try { const data = await pyq.get("/available-papers"); if (mounted.current) setPapers(data); }
-    catch (e) { if (mounted.current) setError(messageFor(e)); } }, []);
-  useEffect(() => { mounted.current = true; if (!id) fetchPapers(); return () => { mounted.current = false; }; }, [id, fetchPapers]);
-  const open = a => { setLegacy(null); navigate(a.kind === "topic" ? "/pages/quiz/pyq/topic/quiz?" + attemptQuery(a) : "?attempt=" + a._id); };
-  async function start(paper, resume = false) {
-    if (busy) return; setBusy(true); setError("");
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const fromSavedScores = useLocation().state?.fromSavedPyqScores === true;
+  const id = search.get("attempt");
+  const savedResult = id ? null : search.get("savedResult");
+  const [papers, setPapers] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [filters, setFilters] = useState({ year: "", paperType: "" });
+  const [pending, setPending] = useState(null);
+  const [legacy, setLegacy] = useState(null);
+  const [retryResult, setRetryResult] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const requestKeys = useRef(new Map());
+  const paperRequest = useRef(null);
+
+  const fetchPapers = useCallback(async () => {
+    paperRequest.current?.abort();
+    const abort = new AbortController();
+    paperRequest.current = abort;
+    setLoadError("");
+    setLoading(true);
     try {
-      if (resume && paper.activeAttemptId) return open({ _id: paper.activeAttemptId });
-      if (resume) return open(await pyq.post("/import-legacy/" + paper._id, {}));
-      const requestKey = requestKeys.current.get(paper._id) || newRequestKey(); requestKeys.current.set(paper._id, requestKey);
-      const next = await pyq.post("/attempts", { kind: "paper", paperId: paper._id, requestKey });
-      requestKeys.current.delete(paper._id); open(next);
-    } catch (e) { setError(messageFor(e)); } finally { setBusy(false); }
-  }
-  async function view(paper) {
-    if (paper.latestAttemptId) return open({ _id: paper.latestAttemptId });
+      const data = await pyq.get("/available-papers", { signal: abort.signal });
+      if (!abort.signal.aborted) setPapers(data);
+    } catch (e) {
+      if (!abort.signal.aborted) setLoadError(e.response?.data?.message || "Available papers could not be loaded.");
+    } finally {
+      if (!abort.signal.aborted) setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (!id && !savedResult) fetchPapers();
+    return () => paperRequest.current?.abort();
+  }, [id, savedResult, fetchPapers]);
+
+  useEffect(() => {
+    if (!savedResult) return;
+    const controller = new AbortController();
+    setLegacy(null);
+    pyq.get("/latest-result/" + getUserIdFromToken() + "/" + savedResult, { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setLegacy({ id: savedResult, data }); })
+      .catch(error => {
+        if (!controller.signal.aborted) setLegacy({
+          id: savedResult, error: error.response?.data?.message || "The saved result could not be loaded.",
+        });
+      });
+    return () => controller.abort();
+  }, [savedResult, retryResult]);
+
+  const open = a => {
+    navigate(a.kind === "topic" ? "/pages/quiz/pyq/topic/quiz?" + attemptQuery(a) : "?attempt=" + a._id);
+  };
+
+  async function start(paper, resume = false) {
+    if (pending) return;
+    setPending({ id: paper._id, label: "Opening…" });
     setError("");
-    try { setLegacy(await pyq.get("/latest-result/" + getUserIdFromToken() + "/" + paper._id)); }
-    catch (e) { setError(messageFor(e)); }
+    try {
+      open(await openFullPaper(paper, resume, requestKeys.current));
+    } catch (e) {
+      setError(messageFor(e));
+    } finally {
+      setPending(null);
+    }
   }
-  const exit = () => { setLegacy(null); navigate("/pages/quiz/previousYear/Exam"); setRefresh(n => n + 1); fetchPapers(); };
-  if (id) return <PYQAttemptView key={id} id={id} onExit={exit} onOpen={open} />;
-  if (legacy) return <Results questions={legacy.paper.questions} evaluatedResponses={legacy.result.evaluatedResponses} score={legacy.result.score}
-    remainingTime={legacy.result.remainingTime} usedSeconds={legacy.result.usedSeconds ?? null} durationSeconds={7200}
-    contextCaption={[legacy.paper.paperType, legacy.paper.year].join(" · ")} submittedAt={legacy.result.submittedAt} onGoHome={exit} resultKind="paper" exportPath={"/latest-result/" + getUserIdFromToken() + "/" + legacy.paper._id + "/export"} />;
-  return <div className="p-2 sm:p-6">
-    {error && <p role="alert" className="my-3 rounded border border-red-300 p-3">{error} <button className="underline" onClick={() => { setError(""); fetchPapers(); }}>Retry papers</button></p>}
-    {busy && <p role="status">Opening saved practice...</p>}
-    <fieldset disabled={busy} className="min-w-0"><PaperListTable filteredPapers={papers} onStart={p => start(p)} onResume={p => start(p, true)}
-      onViewResult={view} onResetTimer={async paperId => {
-        try { await pyq.post("/exam-sessions/" + getUserIdFromToken() + "/" + paperId + "/reset-timer", {}); await fetchPapers(); setRefresh(n => n + 1); }
-        catch (e) { setError(messageFor(e)); }
-      }} /></fieldset>
-    <AttemptHistory kind="paper" refresh={refresh} onOpen={open} />
-  </div>;
+
+  function view(paper) {
+    if (paper.latestAttemptId) return open({ _id: paper.latestAttemptId });
+    navigate("?savedResult=" + paper._id);
+  }
+
+  async function reset(paperId) {
+    if (pending) return;
+    setPending({ id: paperId, label: "Resetting…" });
+    setError("");
+    try {
+      await pyq.post("/exam-sessions/" + getUserIdFromToken() + "/" + paperId + "/reset-timer", {});
+      await fetchPapers();
+      setRefresh(n => n + 1);
+    } catch (e) {
+      setError(messageFor(e));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const exit = () => {
+    if (fromSavedScores) { navigate(-1); return; }
+    setLegacy(null);
+    navigate("/pages/quiz/previousYear/Exam");
+    setRefresh(n => n + 1);
+  };
+  if (id) return <PYQAttemptView key={id} id={id} onExit={exit} onOpen={open} fromSavedScores={fromSavedScores} />;
+  if (savedResult) {
+    const result = legacy?.id === savedResult ? legacy : null;
+    if (!result) return <p role="status" className={pageFrame + " py-4 text-sm text-us27-muted"}>Loading saved result…</p>;
+    if (result.error) return (
+      <div role="alert" className={pageFrame + " space-y-2 py-5 text-sm text-red-800 sm:py-6"}>
+        <p>{result.error}</p>
+        <div className="flex flex-wrap gap-2">
+          <HomeButton onClick={() => setRetryResult(count => count + 1)}>Retry result</HomeButton>
+          <HomeButton onClick={exit}>{fromSavedScores ? "Back to saved scores" : "Back to papers"}</HomeButton>
+        </div>
+      </div>
+    );
+    const { paper, result: score } = result.data;
+    return <Results questions={paper.questions} evaluatedResponses={score.evaluatedResponses} score={score.score}
+      remainingTime={score.remainingTime} usedSeconds={score.usedSeconds ?? null} durationSeconds={7200}
+      contextCaption={[paper.paperType, paper.year].join(" · ")} submittedAt={score.submittedAt} onGoHome={exit} fromSavedScores={fromSavedScores} resultKind="paper"
+      exportPath={"/latest-result/" + getUserIdFromToken() + "/" + paper._id + "/export"} />;
+  }
+
+  return (
+    <div className={pageFrame + " space-y-4 py-5 sm:space-y-5 sm:py-8"}>
+      <PYQDiscoveryHeader title="Previous-year papers">
+        {"Choose a year and paper for a timed practice session."}
+      </PYQDiscoveryHeader>
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 rounded-md bg-red-50 px-3 py-1.5 text-sm text-red-800">
+          <span>{loadError}</span>
+          <button type="button" onClick={fetchPapers} className={action + " " + focus + " bg-white sm:text-sm"}>Retry papers</button>
+        </div>
+      )}
+      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {!papers && !loadError && <p role="status" className="py-4 text-sm text-us27-muted">Loading available papers…</p>}
+      {papers && (
+        <fieldset disabled={!!pending || loading} className="min-w-0">
+          <legend className="sr-only">Filter and choose a paper</legend>
+          <PaperBrowser papers={papers} filters={filters} onFilter={setFilters} pending={pending}
+            onStart={start} onResume={paper => start(paper, true)} onViewResult={view} onResetTimer={reset} />
+        </fieldset>
+      )}
+      <details className="border-t border-us27-line text-sm text-us27-muted">
+        <summary className={"min-h-11 cursor-pointer rounded-md py-3 font-semibold text-us27-brand " + focus}>How timed practice works</summary>
+        <p className="pb-2 leading-relaxed">
+          Each paper has 120 minutes and uses UPSC-style negative marking. It submits when time runs out.
+          Use Save and exit to pause the timer. Retakes keep earlier scores.
+        </p>
+      </details>
+      <AttemptHistory kind="paper" refresh={refresh} onOpen={open} />
+    </div>
+  );
 }

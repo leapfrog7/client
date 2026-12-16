@@ -1,3 +1,4 @@
+import { pageFrame } from "../components/layout/pageFrame";
 import { SERVER_ORIGIN } from "../util/serverConfig.js";
 import { useState, useEffect } from "react";
 import axios from "axios";
@@ -69,7 +70,7 @@ const SearchWorkAllocation = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto py-6 px-4 md:px-6 bg-white shadow-lg rounded-lg">
+    <div className={pageFrame + " py-6 bg-white shadow-lg rounded-lg"}>
       <Helmet>
         <title>AoBR - UnderSigned</title>
         <meta

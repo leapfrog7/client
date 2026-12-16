@@ -3,7 +3,7 @@ import axios from "axios";
 import { BASE_URL, TOKEN, uuid, isAxiosCanceled } from "./quizUtils";
 import { loadState, saveState } from "./quizStorage";
 import { currentToken, readSession } from "../../auth/session";
-import { QUIZ_SUBMITTED_EVENT } from "./quizEvents";
+import { QUIZ_BOOKMARK_REMOVED_EVENT, QUIZ_SUBMITTED_EVENT } from "./quizEvents";
 
 function blank(mode = false) {
   return { quizData: [], answersById: {}, currentQuestionIndex: 0, flagged: [], showAllQuestions: mode,
@@ -28,6 +28,7 @@ export default function useQuizSession({ userId, topicName, topicId }) {
   const [error, setError] = useState(null), [errorType, setErrorType] = useState("");
   const live = useRef(view), active = useRef(false), generation = useRef(0), scopeRef = useRef(scope);
   const fetchAbort = useRef(null), submitBusy = useRef(false), bookmarkBusy = useRef(false);
+  const bookmarkRequest = useRef(0), bookmarkReading = useRef(false);
   const draftKey = "quiz-login-draft:" + userId + ":" + topicId;
   const persist = useCallback(value => {
     if (!userId || !topicId || !value.quizData.length) return;
@@ -66,15 +67,25 @@ export default function useQuizSession({ userId, topicName, topicId }) {
     }
   }, [userId, topicId, topicName, stillHere, update, draftKey, scope]);
   const fetchBookmarks = useCallback(async () => {
+    if (bookmarkBusy.current) return;
     const token = TOKEN(), mountedScope = scope;
+    const request = ++bookmarkRequest.current;
+    bookmarkReading.current = true;
+    setLoadingBM(true);
     try {
       const { data } = await axios.get(BASE_URL + "/quiz/fetchAllBookmarks", {
         params: { userId, topicId }, headers: { Authorization: "Bearer " + token }, timeout: 10000,
       });
-      if (!active.current || scopeRef.current !== mountedScope || TOKEN() !== token) return;
+      if (!active.current || scopeRef.current !== mountedScope || TOKEN() !== token || request !== bookmarkRequest.current) return;
       const entry = data?.bookmarks?.find(b => b.topic?._id === topicId);
       setBookmarkedQuestions(entry?.questions?.filter(Boolean).map(q => String(q._id)) || []);
     } catch { /* A bookmark outage must not hide or replace an active quiz. */ }
+    finally {
+      if (request === bookmarkRequest.current) {
+        bookmarkReading.current = false;
+        if (active.current && scopeRef.current === mountedScope) setLoadingBM(false);
+      }
+    }
   }, [userId, topicId, scope]);
   useEffect(() => {
     active.current = true; scopeRef.current = scope;
@@ -85,6 +96,15 @@ export default function useQuizSession({ userId, topicName, topicId }) {
     if (value.pendingPayload) { setError("Your previous submission is awaiting confirmation. Retry it to recover the receipt."); setErrorType("submit"); }
     return () => { active.current = false; fetchAbort.current?.abort(); };
   }, [scope, userId, topicId, topicName, fetchUnattemptedQuestions, fetchBookmarks]);
+  useEffect(() => {
+    function bookmarkRemoved({ detail }) {
+      if (detail?.userId !== userId || detail.topicId !== topicId) return;
+      setBookmarkedQuestions(ids => ids.filter(id => id !== String(detail.questionId)));
+      fetchBookmarks();
+    }
+    window.addEventListener(QUIZ_BOOKMARK_REMOVED_EVENT, bookmarkRemoved);
+    return () => window.removeEventListener(QUIZ_BOOKMARK_REMOVED_EVENT, bookmarkRemoved);
+  }, [userId, topicId, fetchBookmarks]);
   useEffect(() => {
     function save() {
       const user = readSession(currentToken());
@@ -122,7 +142,7 @@ export default function useQuizSession({ userId, topicName, topicId }) {
   }, [change]);
   const handleBookmark = useCallback(async () => {
     const s = live.current, q = s.quizData[s.currentQuestionIndex];
-    if (!q || bookmarkBusy.current || s.pendingPayload) return;
+    if (!q || bookmarkBusy.current || bookmarkReading.current || s.pendingPayload) return;
     bookmarkBusy.current = true; setLoadingBM(true);
     const id = String(q._id), already = bookmarkedQuestions.includes(id), token = TOKEN(), mountedScope = scope;
     setBookmarkedQuestions(previous => already ? previous.filter(value => value !== id) : [...previous, id]);
@@ -178,6 +198,7 @@ export default function useQuizSession({ userId, topicName, topicId }) {
     if (mode === s.showAllQuestions || s.pendingPayload || submitBusy.current) return;
     if (!s.completed && Object.keys(s.answersById).length && !window.confirm("Start a different question set? This will replace your current unsent answers.")) return;
     newSet(mode);
+    return true;
   }, [newSet]);
   const setIsSubmitted = useCallback(value => change({ isSubmitted: value }), [change]);
   const reviewQuestion = useCallback(index => change({ isSubmitted: false, currentQuestionIndex: index }), [change]);

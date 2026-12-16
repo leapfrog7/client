@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//UnderSigned//LDCE Mock Schedule//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:UnderSigned LDCE Mock Tests 2026
+X-WR-TIMEZONE:Asia/Kolkata
+BEGIN:VEVENT
+UID:ldce-mock-2026-11-21@undersigned.in
+DTSTAMP:20261018T000000Z
+LAST-MODIFIED:20261018T000000Z
+DTSTART:20261121T033000Z
+DTEND:20261122T153000Z
+SUMMARY:UnderSigned LDCE - Mock Test 3
+DESCRIPTION:Available for 36 hours. Each attempt lasts 30 minutes once star
+ ted\, including time away. Check the website for publication and current a
+ vailability. No test on 7-8 November. Set reminders in your calendar app.
+URL:https://undersigned.in/mock-tests
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR

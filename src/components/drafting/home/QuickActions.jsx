@@ -11,7 +11,7 @@ export default function QuickActions({
   onCreateBlank,
 }) {
   return (
-    <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-1 gap-3 [overflow-wrap:anywhere] sm:gap-4 md:grid-cols-2 xl:grid-cols-4">
       <Link
         to="/pages/tools/drafting/templates"
         className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:border-slate-300 hover:shadow-md sm:p-5 md:hover:-translate-y-0.5"
@@ -45,7 +45,7 @@ export default function QuickActions({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
               <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
                 Start from template
               </h3>
@@ -86,7 +86,7 @@ export default function QuickActions({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
               <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
                 Start blank draft
               </h3>
@@ -126,7 +126,7 @@ export default function QuickActions({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
               <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
                 Open saved drafts
               </h3>
@@ -172,7 +172,7 @@ export default function QuickActions({
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
                   Resume last draft
                 </h3>

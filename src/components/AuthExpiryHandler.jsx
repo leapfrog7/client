@@ -3,7 +3,14 @@ import PropTypes from "prop-types";
 import { useLocation, useNavigate } from "react-router-dom";
 import { currentToken, expireSession, notifySessionChanged, readSession, safeReturnUrl, SESSION_CHANGED, TRIAL_ENDED } from "../auth/session";
 
-const isPaidPath = path => ["/pages/quiz/paper-", "/pages/quiz/previousYear/", "/pages/quiz/pyq/", "/pages/current_affairs"].some(prefix => path.toLowerCase().startsWith(prefix.toLowerCase()));
+const studyRoutes = [
+  ["/pages/quiz/paper-", "topic-quizzes"],
+  ["/pages/quiz/previousyear/", "pyqs"],
+  ["/pages/quiz/pyq/", "pyqs"],
+  ["/pages/current_affairs", "current-affairs"],
+];
+const studyFeature = path => studyRoutes.find(([prefix]) => path.toLowerCase().startsWith(prefix))?.[1];
+const isPaidPath = path => Boolean(studyFeature(path));
 const isProtected = path => !/^\/pages\/quiz\/SampleQuiz\/?$/i.test(path) && ["/pages/quiz/", "/pages/current_affairs", "/adminDashboard", "/admin/", "/pages/tools/task-tracker"].some(prefix => path.startsWith(prefix));
 export default function AuthExpiryHandler({access, refreshAccess, onTrialEnded, verifySession}) {
   const navigate = useNavigate();
@@ -67,6 +74,22 @@ export default function AuthExpiryHandler({access, refreshAccess, onTrialEnded, 
     }
     return () => {clearTimeout(timer); window.removeEventListener(TRIAL_ENDED, trialEnded);};
   }, [access.tier, access.trialExpiresAt, onTrialEnded, location.pathname, returnUrl, navigate]);
+  useEffect(() => {
+    const feature = studyFeature(location.pathname);
+    if (feature && (access.tier === "paid_expired" ||
+        (access.tier === "paid" && Array.isArray(access.features) && !access.features.includes(feature)))) {
+      navigate("/subscribe?returnUrl=" + encodeURIComponent(returnUrl), { replace: true });
+    }
+    const ends = (access.subscription?.grants || []).filter(grant => grant.status === "active").map(grant => grant.endsAt);
+    if (access.legacyPaid && access.legacyAccessEndsAt) ends.push(access.legacyAccessEndsAt);
+    if (access.tier === "paid" && access.trialExpiresAt) ends.push(access.trialExpiresAt);
+    const times = ends.filter(Boolean).map(end => new Date(end).getTime()).filter(Number.isFinite);
+    if (!times.length) return undefined;
+    const remaining = Math.min(...times) - Date.now();
+    if (remaining <= 0) return undefined;
+    const timer = setTimeout(() => { void refreshAccess(true); }, Math.min(remaining, 2147483647));
+    return () => clearTimeout(timer);
+  }, [access, location.pathname, navigate, refreshAccess, returnUrl]);
   return null;
 }
 AuthExpiryHandler.propTypes = {

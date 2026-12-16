@@ -1,24 +1,10 @@
 import Tabs from "../../components/Tabs";
 import useAuthGuard from "../../assets/useAuthGuard";
-import PropTypes from "prop-types";
-import TopicHeading from "../../components/TopicHeading";
 
-CA_Schemes.propTypes = {
-  progress: PropTypes.string,
-  quizAttempted: PropTypes.string,
-};
-
-export default function CA_Schemes({ progress, quizAttempted }) {
+export default function CA_Schemes() {
   const userId = useAuthGuard(); // <- handles all redirects/expiry
 
   return (
-    <div className="w-11/12 md:w-10/12 mx-auto mt-2">
-      <TopicHeading
-        topicName={"Govt. Schemes"}
-        progress={progress}
-        quizAttempted={quizAttempted}
-      />
-      <Tabs userId={userId} topicName={"CA_Schemes"} />
-    </div>
+    <Tabs title={"Govt. Schemes"} userId={userId} topicName={"CA_Schemes"} />
   );
 }

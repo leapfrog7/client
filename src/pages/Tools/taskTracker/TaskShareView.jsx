@@ -1,3 +1,4 @@
+import { pageFrame } from "../../../components/layout/pageFrame";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { getSharedTask } from "../../../components/taskTracker/storage";
@@ -56,43 +57,45 @@ export default function ShareTaskView() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="max-w-3xl mx-auto p-4 sm:p-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="text-xs text-slate-500">Read-only share view</div>
+      <div className={pageFrame}>
+        <div className="mx-auto min-w-0 max-w-3xl py-4 sm:py-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="text-xs text-slate-500">Read-only share view</div>
 
-          <div className="mt-1 text-lg font-semibold text-slate-900 break-words">
-            {task.title}
-          </div>
+            <div className="mt-1 text-lg font-semibold text-slate-900 break-words">
+              {task.title}
+            </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className={`text-xs px-2 py-1 rounded-full border ${s.chip}`}>
-              {task.currentStage || "—"}
-            </span>
-
-            <span className="text-xs text-slate-500">
-              Last updated:{" "}
-              {task.updatedAt ? new Date(task.updatedAt).toLocaleString() : "—"}
-            </span>
-
-            {task.dueAt ? (
-              <span className="text-xs text-slate-500">
-                Due: {new Date(task.dueAt).toLocaleDateString()}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className={`text-xs px-2 py-1 rounded-full border ${s.chip}`}>
+                {task.currentStage || "—"}
               </span>
+
+              <span className="text-xs text-slate-500">
+                Last updated:{" "}
+                {task.updatedAt ? new Date(task.updatedAt).toLocaleString() : "—"}
+              </span>
+
+              {task.dueAt ? (
+                <span className="text-xs text-slate-500">
+                  Due: {new Date(task.dueAt).toLocaleDateString()}
+                </span>
+              ) : null}
+            </div>
+
+            {task.shareExpiresAt ? (
+              <div className="mt-3 text-xs text-amber-700">
+                Link expires on:{" "}
+                <span className="font-medium">
+                  {new Date(task.shareExpiresAt).toLocaleString()}
+                </span>
+              </div>
             ) : null}
           </div>
 
-          {task.shareExpiresAt ? (
-            <div className="mt-3 text-xs text-amber-700">
-              Link expires on:{" "}
-              <span className="font-medium">
-                {new Date(task.shareExpiresAt).toLocaleString()}
-              </span>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="mt-4">
-          <Timeline task={task} />
+          <div className="mt-4">
+            <Timeline task={task} />
+          </div>
         </div>
       </div>
     </div>

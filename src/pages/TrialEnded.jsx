@@ -1,3 +1,4 @@
+import { pageFrame } from "../components/layout/pageFrame";
 import { useCallback, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -7,6 +8,7 @@ import { readSession, safeReturnUrl } from "../auth/session";
 
 export default function TrialEnded({ refreshAccess }) {
   const [busy, setBusy] = useState(false);
+  const [requestStatus, setRequestStatus] = useState();
   const [tier, setTier] = useState("resolving");
   const [message, setMessage] = useState("");
   const navigate = useNavigate(), location = useLocation();
@@ -21,6 +23,7 @@ export default function TrialEnded({ refreshAccess }) {
         navigate(returnUrl, { replace: true });
       } else if (result?.tier === "trial_not_started" || result?.tier === "trial_expired") {
         setTier(result.tier);
+        setRequestStatus(result.trialRequestStatus);
         setMessage("Access is still pending. You remain signed in and can use free tools.");
       } else {
         setMessage("Could not check access right now. Please retry.");
@@ -35,7 +38,7 @@ export default function TrialEnded({ refreshAccess }) {
   if (!signedIn)
     return <Navigate replace to={"/login?returnUrl=" + encodeURIComponent(returnUrl)} />;
   return (
-    <main className="mx-auto max-w-6xl p-4">
+    <main className={pageFrame + " py-4"}>
       <h1 className="mt-6 text-2xl font-bold">
         {tier === "trial_not_started" ? "Trial access requires approval" :
           tier === "trial_expired" ? "Your 24-hour trial has ended" : "Your study access"}
@@ -47,7 +50,7 @@ export default function TrialEnded({ refreshAccess }) {
             ? "Signing in again does not restart the trial. Paid activation remains available."
             : "Check your current access below."}
       </p>
-      {tier === "trial_not_started" && <TrialApprovalNotice compact />}
+      {tier === "trial_not_started" && <TrialApprovalNotice compact requestStatus={requestStatus} />}
       <button type="button" className="mt-4 min-h-11 rounded-md bg-[#16075a] px-4 py-2 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-50" disabled={busy} onClick={checkActivation}>
         {busy ? "Checking..." : "Check activation status"}
       </button>

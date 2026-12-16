@@ -1,9 +1,16 @@
+import { ADMIN_ACTION, ADMIN_SELECT, ADMIN_INPUT } from "./components/AdminUi";
+import { AdminFeedbackContext, AdminNotice } from "./components/AdminUi";
+import { AdminDialog } from "./components/AdminUi";
 import { SERVER_ORIGIN } from "../../util/serverConfig.js";
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import axios from "axios";
 import { CiCirclePlus } from "react-icons/ci";
 
 const MCQManagement = () => {
+  const [busy, setBusy] = useState(false);
+
+  const [feedback, setFeedback] = useState(null);
+
   const [topics, setTopics] = useState([]);
   const [selectedTopic, setSelectedTopic] = useState("");
   const [questions, setQuestions] = useState([]);
@@ -24,21 +31,12 @@ const MCQManagement = () => {
   const questionsPerPage = 10;
   const token = localStorage.getItem("jwtToken");
 
-  const BASE_URL = (SERVER_ORIGIN + "/api/v1/"); //This is the Server Base URL
+  const BASE_URL = SERVER_ORIGIN + "/api/v1/"; //This is the Server Base URL
   // const BASE_URL = "http://localhost:5000/api/v1/";
 
-  useEffect(() => {
-    fetchTopics();
-  }, []);
+  const fetchTopics = useCallback(async () => {
+    setFeedback(null);
 
-  useEffect(() => {
-    if (selectedTopic) {
-      fetchQuestions();
-      setNewQuestion({ ...newQuestion, topic: selectedTopic }); // Set topic in new question
-    }
-  }, [selectedTopic]);
-
-  const fetchTopics = async () => {
     try {
       const response = await axios.get(`${BASE_URL}mcqManagement/topics`, {
         headers: {
@@ -48,10 +46,17 @@ const MCQManagement = () => {
       setTopics(response.data);
     } catch (error) {
       console.error("Error fetching topics", error);
+      setFeedback({
+        tone: "error",
+        message: "Could not load topics.",
+        retry: true,
+      });
     }
-  };
+  }, [BASE_URL, token]);
 
-  const fetchQuestions = async () => {
+  const fetchQuestions = useCallback(async () => {
+    setFeedback(null);
+
     try {
       const response = await axios.get(`${BASE_URL}mcqManagement`, {
         params: { topicId: selectedTopic },
@@ -62,8 +67,22 @@ const MCQManagement = () => {
       setQuestions(response.data);
     } catch (error) {
       console.error("Error fetching questions", error);
+      setFeedback({
+        tone: "error",
+        message: "Could not load questions.",
+        retry: true,
+      });
     }
-  };
+  }, [BASE_URL, token, selectedTopic]);
+  useEffect(() => {
+    fetchTopics();
+  }, [fetchTopics]);
+  useEffect(() => {
+    if (selectedTopic) {
+      fetchQuestions();
+      setNewQuestion((prev) => ({ ...prev, topic: selectedTopic }));
+    }
+  }, [fetchQuestions, selectedTopic]);
 
   const handleTopicChange = (e) => {
     setSelectedTopic(e.target.value);
@@ -89,6 +108,10 @@ const MCQManagement = () => {
   };
 
   const handleSaveClick = async () => {
+    if (busy) return;
+
+    setFeedback(null);
+
     // Check if any text element is empty
     if (
       !editingQuestion.questionText ||
@@ -96,15 +119,19 @@ const MCQManagement = () => {
       !editingQuestion.explanation ||
       editingQuestion.options.some((option) => !option)
     ) {
-      alert("All fields must be filled out.");
+      setFeedback({ tone: "error", message: "All fields must be filled out." });
       return;
     }
 
     // Check if correct answer matches one of the options
     if (!editingQuestion.options.includes(editingQuestion.correctAnswer)) {
-      alert("Correct answer must match one of the options.");
+      setFeedback({
+        tone: "error",
+        message: "Correct answer must match one of the options.",
+      });
       return;
     }
+    setBusy(true);
     try {
       await axios.put(
         `${BASE_URL}mcqManagement/${editingQuestion._id}`,
@@ -113,24 +140,31 @@ const MCQManagement = () => {
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
       setEditingQuestion(null);
       fetchQuestions();
     } catch (error) {
       console.error("Error updating question", error);
+      setFeedback({
+        tone: "error",
+        message: "Could not update question.",
+        retry: false,
+      });
+    } finally {
+      setBusy(false);
     }
   };
 
   const filteredQuestions = questions.filter((question) =>
-    question.questionText.toLowerCase().includes(searchText.toLowerCase())
+    question.questionText.toLowerCase().includes(searchText.toLowerCase()),
   );
 
   const indexOfLastQuestion = currentPage * questionsPerPage;
   const indexOfFirstQuestion = indexOfLastQuestion - questionsPerPage;
   const currentQuestions = filteredQuestions.slice(
     indexOfFirstQuestion,
-    indexOfLastQuestion
+    indexOfLastQuestion,
   );
 
   const totalPages = Math.ceil(filteredQuestions.length / questionsPerPage);
@@ -188,33 +222,46 @@ const MCQManagement = () => {
     for (let i = startPage; i <= endPage; i++) {
       pageNumbers.push(
         <button
+          type="button"
           key={i}
           onClick={() => paginate(i)}
-          className={`px-3 py-1 mx-1 rounded-md ${
-            currentPage === i
-              ? "bg-blue-500 text-white"
-              : "bg-gray-200 hover:bg-gray-300"
-          }`}
+          className={[
+            `px-3 py-1 mx-1 rounded-md ${
+              currentPage === i
+                ? "bg-blue-500 text-white"
+                : "bg-gray-200 hover:bg-gray-300"
+            }`,
+            ADMIN_ACTION,
+            "",
+          ].join(" ")}
         >
           {i}
-        </button>
+        </button>,
       );
     }
 
     return (
-      <div className="flex justify-center items-center gap-2 mt-4 text-sm">
+      <div className="flex justify-center items-center gap-2 mt-4 text-sm flex-wrap">
         <button
+          type="button"
           onClick={() => paginate(1)}
           disabled={currentPage === 1}
-          className="px-3 py-1 bg-gray-200 rounded-md hover:bg-gray-300 disabled:opacity-50"
+          className={
+            ADMIN_ACTION +
+            " px-3 py-1 bg-slate-200 rounded-md hover:bg-slate-300"
+          }
         >
           First
         </button>
 
         <button
+          type="button"
           onClick={() => paginate(currentPage - 1)}
           disabled={currentPage === 1}
-          className="px-3 py-1 bg-gray-200 rounded-md hover:bg-gray-300 disabled:opacity-50"
+          className={
+            ADMIN_ACTION +
+            " px-3 py-1 bg-slate-200 rounded-md hover:bg-slate-300"
+          }
         >
           Prev
         </button>
@@ -222,17 +269,25 @@ const MCQManagement = () => {
         {pageNumbers}
 
         <button
+          type="button"
           onClick={() => paginate(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="px-3 py-1 bg-gray-200 rounded-md hover:bg-gray-300 disabled:opacity-50"
+          className={
+            ADMIN_ACTION +
+            " px-3 py-1 bg-slate-200 rounded-md hover:bg-slate-300"
+          }
         >
           Next
         </button>
 
         <button
+          type="button"
           onClick={() => paginate(totalPages)}
           disabled={currentPage === totalPages}
-          className="px-3 py-1 bg-gray-200 rounded-md hover:bg-gray-300 disabled:opacity-50"
+          className={
+            ADMIN_ACTION +
+            " px-3 py-1 bg-slate-200 rounded-md hover:bg-slate-300"
+          }
         >
           Last
         </button>
@@ -252,6 +307,10 @@ const MCQManagement = () => {
   };
 
   const handleAddQuestion = async () => {
+    if (busy) return;
+
+    setFeedback(null);
+
     // Check if any text element is empty
     if (
       !newQuestion.questionText ||
@@ -259,15 +318,19 @@ const MCQManagement = () => {
       !newQuestion.explanation ||
       newQuestion.options.some((option) => !option)
     ) {
-      alert("All fields must be filled out.");
+      setFeedback({ tone: "error", message: "All fields must be filled out." });
       return;
     }
 
     // Check if correct answer matches one of the options
     if (!newQuestion.options.includes(newQuestion.correctAnswer)) {
-      alert("Correct answer must match one of the options.");
+      setFeedback({
+        tone: "error",
+        message: "Correct answer must match one of the options.",
+      });
       return;
     }
+    setBusy(true);
     try {
       const token = localStorage.getItem("jwtToken");
       await axios.post(`${BASE_URL}mcqManagement`, newQuestion, {
@@ -286,6 +349,13 @@ const MCQManagement = () => {
       fetchQuestions(); // Refresh questions list
     } catch (error) {
       console.error("Error adding question", error);
+      setFeedback({
+        tone: "error",
+        message: "Could not add question.",
+        retry: false,
+      });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -294,6 +364,11 @@ const MCQManagement = () => {
   };
 
   const confirmDeleteQuestion = async () => {
+    if (busy) return;
+
+    setFeedback(null);
+
+    setBusy(true);
     try {
       const token = localStorage.getItem("jwtToken");
       await axios.delete(`${BASE_URL}mcqManagement/${questionToDelete._id}`, {
@@ -305,133 +380,189 @@ const MCQManagement = () => {
       fetchQuestions(); // Refresh questions list
     } catch (error) {
       console.error("Error deleting question", error);
+      setFeedback({
+        tone: "error",
+        message: "Could not delete question.",
+        retry: false,
+      });
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <div>
-      <h2 className="text-xl font-bold mb-4 text-center text-green-700">
-        MCQ Management
-      </h2>
-
-      <div className="mb-4 flex gap-2 text-sm md:text-base justify-around items-center">
-        <div className="flex flex-col md:flex-row gap-2">
-          <label className="mr-4">Select Topic: </label>
-          <select
-            value={selectedTopic}
-            onChange={handleTopicChange}
-            className="p-2 border rounded"
-          >
-            <option value="">Select a topic</option>
-            {topics.map((topic) => (
-              <option key={topic._id} value={topic._id}>
-                {topic.title}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          className="bg-green-700 text-white px-2 py-2 md:px-4 rounded hover:bg-green-800 transition duration-200 flex items-center gap-1"
-          onClick={() => setShowAddQuestionModal(true)}
-        >
-          <span>Question</span>
-          <CiCirclePlus />
-        </button>
-      </div>
-
-      {selectedTopic && (
-        <div className="mb-4 flex gap-4 items-center">
-          <h3 className="text-sm md:text-base font-semibold text-customFuchsia">
-            Topic: {topics.find((topic) => topic._id === selectedTopic)?.title}
-          </h3>
-          <p className="text-sm md:text-base font-semibold text-customPink">
-            Total Questions: {questions.length}
-          </p>
-        </div>
-      )}
-
-      <div className="mb-4">
-        <input
-          type="text"
-          placeholder="Search questions..."
-          value={searchText}
-          onChange={handleSearchChange}
-          className="p-2 border rounded w-full"
+    <AdminFeedbackContext.Provider value={feedback}>
+      <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+        <AdminNotice
+          notice={feedback}
+          onDismiss={() => setFeedback(null)}
+          onRetry={
+            feedback?.retry
+              ? () => (selectedTopic ? fetchQuestions() : fetchTopics())
+              : undefined
+          }
         />
-      </div>
 
-      <div>
-        {currentQuestions.map((question) => (
-          <div
-            key={question._id}
-            className="mb-4 border px-4 py-2 shadow-md bg-white rounded"
-          >
-            <div
-              className={`cursor-pointer text-sm md:text-base font-semibold whitespace-pre-line p-2 ${
-                expandedQuestionId === question._id
-                  ? "bg-teal-50"
-                  : " hover:bg-blue-50"
-              }`}
-              onClick={() => handleQuestionClick(question._id)}
+        <h2 className="text-xl font-bold mb-4 !font-sans break-words text-slate-900 text-left">
+          MCQ Management
+        </h2>
+
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2 text-xs">
+          <div className="flex flex-col md:flex-row gap-2 flex-wrap">
+            <label className="mr-4">Select Topic: </label>
+            <select
+              aria-label="Select Topic:"
+              value={selectedTopic}
+              onChange={handleTopicChange}
+              className={ADMIN_SELECT + " p-2 border rounded"}
             >
-              {question.questionText}
-            </div>
-            {expandedQuestionId === question._id && (
-              <div className="mt-2">
-                <div className="mt-2 text-sm md:text-base">
-                  <strong>Options:</strong>
-                  <ul className="list-disc list-inside">
-                    {question.options.map((option, index) => (
-                      <li key={index} className="ml-4">
-                        {option}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="mt-2 text-sm md:text-base">
-                  <strong>Correct Answer:</strong> {question.correctAnswer}
-                </div>
-                <div className="mt-2 text-sm md:text-base whitespace-pre-line">
-                  <strong>Explanation:</strong> {question.explanation}
-                </div>
-                <div className="mt-4 flex gap-6 text-sm md:text-base">
-                  <button
-                    className="bg-yellow-500 text-white px-4 py-2 rounded ml-2 hover:bg-yellow-700 transition duration-200"
-                    onClick={() => handleEditClick(question)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="bg-red-500 text-white px-4 py-2 rounded ml-2 hover:bg-red-700 transition duration-200"
-                    onClick={() => handleDeleteClick(question)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            )}
+              <option value="">Select a topic</option>
+              {topics.map((topic) => (
+                <option key={topic._id} value={topic._id}>
+                  {topic.title}
+                </option>
+              ))}
+            </select>
           </div>
-        ))}
-      </div>
 
-      {editingQuestion && (
-        <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-center items-center">
-          <div className="bg-white p-4 rounded shadow-lg">
-            <h3 className="text-xl font-bold mb-4">Edit Question</h3>
+          <button
+            type="button"
+            className={
+              ADMIN_ACTION +
+              " bg-green-700 text-white px-2 py-2 md:px-4 rounded hover:bg-green-800 transition duration-200 flex items-center gap-1"
+            }
+            disabled={!selectedTopic || busy}
+            title={!selectedTopic ? "Choose a topic first" : "Add a question"}
+            onClick={() => {
+              setFeedback(null);
+              setShowAddQuestionModal(true);
+            }}
+          >
+            <span>Add question</span>
+            <CiCirclePlus />
+          </button>
+        </div>
+
+        {selectedTopic && (
+          <div className="mb-4 flex gap-4 items-center flex-wrap">
+            <h3 className="text-sm md:text-base font-semibold text-customFuchsia !font-sans break-words">
+              Topic:{" "}
+              {topics.find((topic) => topic._id === selectedTopic)?.title}
+            </h3>
+            <p className="text-sm md:text-base font-semibold text-customPink">
+              Total Questions: {questions.length}
+            </p>
+          </div>
+        )}
+
+        <div className="mb-4">
+          <input
+            aria-label="Search questions..."
+            type="text"
+            placeholder="Search questions..."
+            value={searchText}
+            onChange={handleSearchChange}
+            className={ADMIN_INPUT + " p-2 border rounded w-full"}
+          />
+        </div>
+
+        <div>
+          {currentQuestions.map((question) => (
+            <div
+              key={question._id}
+              className="mb-4 border px-4 py-2 shadow-md bg-white rounded"
+            >
+              <div
+                className={`cursor-pointer text-sm md:text-base font-semibold whitespace-pre-line p-2 ${
+                  expandedQuestionId === question._id
+                    ? "bg-teal-50"
+                    : " hover:bg-blue-50"
+                }`}
+                onClick={() => handleQuestionClick(question._id)}
+              >
+                {question.questionText}
+              </div>
+              {expandedQuestionId === question._id && (
+                <div className="mt-2">
+                  <div className="mt-2 text-sm md:text-base">
+                    <strong>Options:</strong>
+                    <ul className="list-disc list-inside">
+                      {question.options.map((option, index) => (
+                        <li key={index} className="ml-4">
+                          {option}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="mt-2 text-sm md:text-base">
+                    <strong>Correct Answer:</strong> {question.correctAnswer}
+                  </div>
+                  <div className="mt-2 text-sm md:text-base whitespace-pre-line">
+                    <strong>Explanation:</strong> {question.explanation}
+                  </div>
+                  <div className="mt-4 flex gap-6 text-sm md:text-base flex-wrap">
+                    <button
+                      type="button"
+                      className={
+                        ADMIN_ACTION +
+                        " bg-yellow-500 text-white px-4 py-2 rounded ml-2 hover:bg-yellow-700 transition duration-200"
+                      }
+                      onClick={() => handleEditClick(question)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={
+                        ADMIN_ACTION +
+                        " bg-red-500 text-white px-4 py-2 rounded ml-2 hover:bg-red-700 transition duration-200"
+                      }
+                      onClick={() => handleDeleteClick(question)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {editingQuestion && (
+          <AdminDialog
+            title="Edit question"
+            onClose={() => setEditingQuestion(null)}
+            busy={busy}
+            protectChanges
+            footer={
+              <button
+                disabled={busy}
+                type="button"
+                onClick={handleSaveClick}
+                className={
+                  ADMIN_ACTION +
+                  " bg-blue-500 text-white px-4 py-2 rounded mr-2 hover:bg-blue-700 transition duration-200"
+                }
+              >
+                Save
+              </button>
+            }
+          >
             <div className="mb-2">
               <label className="block">Question Text</label>
               <textarea
+                aria-label="Question Text"
                 name="questionText"
                 value={editingQuestion.questionText}
                 onChange={handleEditChange}
-                className="p-2 border rounded w-full"
+                className={ADMIN_INPUT + " p-2 border rounded w-full leading-6"}
               />
             </div>
             <div className="mb-2">
               <label className="block">Options</label>
               {editingQuestion.options.map((option, index) => (
                 <input
+                  aria-label={"Option " + (index + 1)}
                   key={index}
                   type="text"
                   name={`option-${index}`}
@@ -444,159 +575,169 @@ const MCQManagement = () => {
                       options: newOptions,
                     });
                   }}
-                  className="p-2 border rounded w-full mb-1"
+                  className={ADMIN_INPUT + " p-2 border rounded w-full mb-1"}
                 />
               ))}
             </div>
             <div className="mb-2">
               <label className="block">Correct Answer</label>
               <input
+                aria-label="Correct Answer"
                 type="text"
                 name="correctAnswer"
                 value={editingQuestion.correctAnswer}
                 onChange={handleEditChange}
-                className="p-2 border rounded w-full"
+                className={ADMIN_INPUT + " p-2 border rounded w-full"}
               />
             </div>
             <div className="mb-2">
               <label className="block">Explanation</label>
               <textarea
+                aria-label="Explanation"
                 name="explanation"
                 value={editingQuestion.explanation}
                 onChange={handleEditChange}
-                className="p-2 border rounded w-full"
+                className={ADMIN_INPUT + " p-2 border rounded w-full leading-6"}
               />
             </div>
-            <div className="flex justify-end mt-4">
+          </AdminDialog>
+        )}
+        {/* Modal for Adding Question */}
+        {showAddQuestionModal && (
+          <AdminDialog
+            title="Add question"
+            onClose={() => {
+              setShowAddQuestionModal(false);
+              setNewQuestion({
+                questionText: "",
+                options: ["", "", "", ""],
+                correctAnswer: "",
+                explanation: "",
+                topic: selectedTopic,
+              });
+            }}
+            busy={busy}
+            protectChanges
+            footer={
               <button
-                onClick={handleSaveClick}
-                className="bg-blue-500 text-white px-4 py-2 rounded mr-2 hover:bg-blue-700 transition duration-200"
+                disabled={busy}
+                type="button"
+                onClick={handleAddQuestion}
+                className={
+                  ADMIN_ACTION +
+                  " bg-blue-500 text-white px-4 py-2 rounded mr-2 hover:bg-blue-700 transition duration-200"
+                }
               >
-                Save
+                Add
               </button>
-              <button
-                onClick={() => setEditingQuestion(null)}
-                className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-700 transition duration-200"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Modal for Adding Question */}
-      {showAddQuestionModal && (
-        <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-center items-center">
-          <div className="bg-white p-4 rounded shadow-lg">
-            <h3 className="text-xl font-bold mb-4">Add Question</h3>
+            }
+          >
             <div className="mb-2">
               <label className="block">Question Text</label>
               <textarea
+                aria-label="Question Text"
                 name="questionText"
                 value={newQuestion.questionText}
                 onChange={handleAddQuestionChange}
-                className="p-2 border rounded w-full"
+                className={ADMIN_INPUT + " p-2 border rounded w-full leading-6"}
               />
             </div>
             <div className="mb-2">
               <label className="block">Options</label>
               {newQuestion.options.map((option, index) => (
                 <input
+                  aria-label={"Option " + (index + 1)}
                   key={index}
                   type="text"
                   name={`option-${index}`}
                   value={option}
                   onChange={(e) => handleAddOptionChange(index, e.target.value)}
-                  className="p-2 border rounded w-full mb-1"
+                  className={ADMIN_INPUT + " p-2 border rounded w-full mb-1"}
                 />
               ))}
             </div>
             <div className="mb-2">
               <label className="block">Correct Answer</label>
               <input
+                aria-label="Correct Answer"
                 type="text"
                 name="correctAnswer"
                 value={newQuestion.correctAnswer}
                 onChange={handleAddQuestionChange}
-                className="p-2 border rounded w-full"
+                className={ADMIN_INPUT + " p-2 border rounded w-full"}
               />
             </div>
             <div className="mb-2">
               <label className="block">Explanation</label>
               <textarea
+                aria-label="Explanation"
                 name="explanation"
                 value={newQuestion.explanation}
                 onChange={handleAddQuestionChange}
-                className="p-2 border rounded w-full"
+                className={ADMIN_INPUT + " p-2 border rounded w-full leading-6"}
               />
             </div>
-            <div className="flex justify-end mt-4">
-              <button
-                onClick={handleAddQuestion}
-                className="bg-blue-500 text-white px-4 py-2 rounded mr-2 hover:bg-blue-700 transition duration-200"
-              >
-                Add
-              </button>
-              <button
-                onClick={() => setShowAddQuestionModal(false)}
-                className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-700 transition duration-200"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </AdminDialog>
+        )}
 
-      {/* Modal for seeking confirmation for delete */}
-      {questionToDelete && (
-        <div className="fixed inset-0 bg-gray-500 bg-opacity-50 flex justify-center items-center">
-          <div className="bg-white p-4 rounded shadow-lg">
-            <h3 className="text-xl font-bold mb-4">Confirm Delete</h3>
+        {/* Modal for seeking confirmation for delete */}
+        {questionToDelete && (
+          <AdminDialog
+            title="Delete question permanently?"
+            onClose={() => setQuestionToDelete(null)}
+            busy={busy}
+            footer={
+              <button
+                disabled={busy}
+                type="button"
+                onClick={confirmDeleteQuestion}
+                className={
+                  ADMIN_ACTION +
+                  " bg-red-500 text-white px-4 py-2 rounded mr-2 hover:bg-red-700 transition duration-200"
+                }
+              >
+                Delete
+              </button>
+            }
+          >
             <p>
               Are you sure you want to delete this question? This action cannot
               be undone.
             </p>
-            <div className="flex justify-end mt-4">
-              <button
-                onClick={confirmDeleteQuestion}
-                className="bg-red-500 text-white px-4 py-2 rounded mr-2 hover:bg-red-700 transition duration-200"
-              >
-                Delete
-              </button>
-              <button
-                onClick={() => setQuestionToDelete(null)}
-                className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-700 transition duration-200"
-              >
-                Cancel
-              </button>
-            </div>
+          </AdminDialog>
+        )}
+
+        <div className="mt-4">
+          <div className="flex justify-center items-center flex-wrap">
+            {renderPagination()}
+          </div>
+          <div className="flex justify-center items-center mt-4 flex-wrap">
+            <button
+              type="button"
+              onClick={() => paginate(currentPage - 1)}
+              disabled={currentPage === 1}
+              className={
+                ADMIN_ACTION +
+                " bg-blue-500 text-white px-4 py-2 rounded mr-2 hover:bg-blue-700 transition duration-200"
+              }
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              onClick={() => paginate(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className={
+                ADMIN_ACTION +
+                " bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 transition duration-200"
+              }
+            >
+              Next
+            </button>
           </div>
         </div>
-      )}
-
-      <div className="mt-4">
-        <div className="flex justify-center items-center">
-          {renderPagination()}
-        </div>
-        <div className="flex justify-center items-center mt-4">
-          <button
-            onClick={() => paginate(currentPage - 1)}
-            disabled={currentPage === 1}
-            className="bg-blue-500 text-white px-4 py-2 rounded mr-2 hover:bg-blue-700 transition duration-200"
-          >
-            Previous
-          </button>
-          <button
-            onClick={() => paginate(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 transition duration-200"
-          >
-            Next
-          </button>
-        </div>
       </div>
-    </div>
+    </AdminFeedbackContext.Provider>
   );
 };
 

@@ -1369,271 +1369,219 @@
 
 // export default QuizComponent;
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { TailSpin } from "react-loader-spinner";
-
-import QuizToolbar from "./quiz/QuizToolbar";
+import { FiAlertCircle } from "react-icons/fi";
+import { HomeButton } from "./homepage/HomeControls";
+import QuizOptions from "./quiz/QuizOptions";
+import QuizAnswer from "./quiz/QuizAnswer";
+import QuestionFeedback from "./QuestionFeedback";
 import QuestionCard from "./quiz/QuestionCard";
 import QuizControls from "./quiz/QuizControls";
-import QuestionPalette from "./quiz/QuestionPalette";
+import QuizNavigator from "./quiz/QuizNavigator";
 import QuizResults from "./quiz/QuizResults";
-import {
-  QuizLoadingView,
-  QuizErrorView,
-  QuizEmptyView,
-} from "./quiz/QuizStateViews";
+import { QuizSkeleton, QuizErrorView, QuizEmptyView } from "./quiz/QuizStateViews";
 import useQuizSession from "./quiz/useQuizSession";
 import useQuizInteractions from "./quiz/useQuizInteractions";
 import useAIExplanation from "./quiz/useAIExplanation";
 import AIExplanationModal from "./AIExplanationModal";
-import QuestionFeedback from "./QuestionFeedback";
-
-const QuizComponent = ({ userId, topicName, topicId }) => {
+const QuizComponent = ({ userId, topicName, topicId, active = true, onBackToStudy, onOpenHistory }) => {
   const [showExplanation, setShowExplanation] = useState({});
   const [filterView, setFilterView] = useState("all");
+  const [navigatorOpen, setNavigatorOpen] = useState(true);
+  const [feedbackQuestionId, setFeedbackQuestionId] = useState(null);
+  const focusAnswerAction = useRef(false);
+  const scrollToAnswer = useRef(false);
+  const workspaceRef = useRef(null);
+  const previousView = useRef(null);
 
   const {
-    quizData,
-    currentQuestion,
-    currentQuestionIndex,
-    selectedAnswers,
-    bookmarkedQuestions,
-    isSubmitted,
-    isSubmitting,
-    loading,
-    loadingBM,
-    error, errorType, retryError, isLocked, canStartAnotherSet,
-    showAllQuestions,
-    serverResult,
-    serverComparison,
-    flagged,
-    finalScore,
+    quizData, currentQuestion, currentQuestionIndex, selectedAnswers, bookmarkedQuestions,
+    isSubmitted, isSubmitting, loading, loadingBM, error, errorType, retryError, isLocked, canStartAnotherSet,
+    showAllQuestions, serverResult, serverComparison, flagged, finalScore,
+    setIsSubmitted, setShowAllQuestions, handleOptionClick, clearSelection, goNext, goPrev, jumpToQuestion,
+    toggleFlag, handleBookmark, handleSubmit, resetAndRefetch, reviewQuestion,
+  } = useQuizSession({ userId, topicName, topicId });
 
-    setIsSubmitted,
-    setShowAllQuestions,
+  const { aiModal, closeAiModal, fetchAIExplanation } = useAIExplanation();
+  const questionId = String(currentQuestion?._id || "");
+  const answerVisible = !!showExplanation[currentQuestionIndex];
+  const answerId = "topic-quiz-inline-answer";
+  const feedbackOpen = active && !isLocked && !isSubmitted && feedbackQuestionId === questionId;
+  const toggleExplanation = index => setShowExplanation(previous => ({ ...previous, [index]: !previous[index] }));
 
+  function togglePracticeAnswer() {
+    scrollToAnswer.current = !answerVisible;
+    toggleExplanation(currentQuestionIndex);
+  }
 
-    handleOptionClick,
-    clearSelection,
-    goNext,
-    goPrev,
-    jumpToQuestion,
-    toggleFlag,
-    handleBookmark,
-    handleSubmit,
-    resetAndRefetch,
-    reviewQuestion,
-  } = useQuizSession({
-    userId,
-    topicName,
-    topicId,
+  function toggleAnswerAndFocusTrigger() {
+    focusAnswerAction.current = true;
+    togglePracticeAnswer();
+  }
+
+  function changeQuestionSet(mode) {
+    if (setShowAllQuestions(mode)) {
+      setShowExplanation({});
+      setFilterView("all");
+    }
+  }
+
+  useEffect(() => {
+    if (!active) setFeedbackQuestionId(null);
+  }, [active]);
+
+  const { onTouchStart, onTouchMove, onTouchEnd } = useQuizInteractions({
+    workspaceRef, interactive: active && !loading && !isSubmitted && !isLocked && !feedbackOpen && !!currentQuestion,
+    currentQuestion, currentQuestionIndex, quizLength: quizData.length, handleOptionClick,
+    handleBookmark, toggleFlag, clearSelection, toggleExplanation: toggleAnswerAndFocusTrigger, goNext, goPrev,
   });
 
-  const {
-    aiModal,
-    // setAiModal,
-    closeAiModal,
-    fetchAIExplanation,
-  } = useAIExplanation();
+  useEffect(() => {
+    if (!focusAnswerAction.current) return;
+    focusAnswerAction.current = false;
+    if (active) workspaceRef.current?.querySelector("#topic-quiz-answer-toggle")?.focus({ preventScroll: true });
+  }, [active, answerVisible]);
 
-  const toggleExplanationForCurrent = () => {
-    setShowExplanation((prev) => ({
-      ...prev,
-      [currentQuestionIndex]: !prev[currentQuestionIndex],
-    }));
-  };
+  useEffect(() => {
+    if (!scrollToAnswer.current) return;
+    scrollToAnswer.current = false;
+    if (!active || !answerVisible) return;
+    const answer = workspaceRef.current?.querySelector("#" + answerId);
+    if (!answer) return;
+    const { top } = answer.getBoundingClientRect();
+    if (top < 80 || top > window.innerHeight - 64) {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      answer.scrollIntoView({ block: "start", behavior: reduceMotion ? "instant" : "smooth" });
+    }
+  }, [active, answerVisible, answerId]);
 
-  const toggleExplanationForIndex = (index) => {
-    setShowExplanation((prev) => ({
-      ...prev,
-      [index]: !prev[index],
-    }));
-  };
+  useEffect(() => {
+    if (!active || loading || !questionId) return;
+    const view = isSubmitted ? "results" : currentQuestionIndex + ":" + questionId;
+    const previous = previousView.current;
+    previousView.current = view;
+    if (previous === null || previous === view) return;
+    const heading = workspaceRef.current?.querySelector(isSubmitted ? "#topic-quiz-results-heading" : "#topic-quiz-question-heading");
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [active, loading, questionId, currentQuestionIndex, isSubmitted]);
 
-  const {
-    pillRefs,
-    onTouchStart,
-    onTouchMove,
-    onTouchEnd,
-    animateNavigate,
-    animateJumpTo,
-    animClass,
-  } = useQuizInteractions({
-    isSubmitted,
-    currentQuestion,
-    currentQuestionIndex,
-    quizLength: quizData.length,
-    handleOptionClick,
-    handleBookmark,
-    toggleFlag,
-    clearSelection,
-    toggleExplanation: toggleExplanationForCurrent,
-    goNext,
-    goPrev,
-  });
-
-  const onToggleShowAllQuestions = () => {
+  function takeAnotherQuiz() {
     setShowExplanation({});
     setFilterView("all");
-    setShowAllQuestions((prev) => !prev);
-  };
-
-  const qIdStr = String(currentQuestion?._id || "");
-  const isBookmarked = bookmarkedQuestions.includes(qIdStr);
-  const isFlagged = flagged.has(qIdStr);
-  const userAnswer = selectedAnswers[currentQuestionIndex];
-
-  const reviewAgain = () => {
-    setIsSubmitted(false);
-  };
-
-  const onReviewQuestion = (index) => {
-    reviewQuestion(index);
-  };
-
-  const resultsFinalScore = useMemo(() => finalScore ?? 0, [finalScore]);
-
-  if (loading) {
-    return (
-      <QuizLoadingView
-        showAllQuestions={showAllQuestions}
-        onToggleShowAllQuestions={onToggleShowAllQuestions}
-      />
-    );
+    resetAndRefetch();
   }
 
-  if (error && !quizData.length) {
-    return <QuizErrorView error={error} onRetry={retryError} />;
-  }
-
-  if (!loading && (!quizData || quizData.length === 0)) {
-    return (
-      <QuizEmptyView
-        showAllQuestions={showAllQuestions}
-        onToggleShowAllQuestions={onToggleShowAllQuestions}
-      />
-    );
-  }
+  if (error && !quizData.length && !loading) return <QuizErrorView error={error} onRetry={retryError} />;
 
   return (
-    <div className="min-h-screen">
-      {error && <div role="alert" className="m-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-        <p>{error}</p><button type="button" disabled={isSubmitting} className="mt-2 underline" onClick={retryError}>{errorType === "submit" ? "Retry submission" : errorType === "bookmark" ? "Reload bookmarks" : "Retry loading"}</button>
-        {canStartAnotherSet && <button type="button" className="ml-4 underline" onClick={resetAndRefetch}>Start another set</button>}
+    <section ref={workspaceRef} aria-label="Topic quiz" className="study-surface min-w-0 space-y-3 text-us27-ink sm:space-y-4">
+      {error && <div role="alert" className="min-w-0 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+        <p className="flex items-start gap-2 [overflow-wrap:anywhere]">
+          <FiAlertCircle className="mt-0.5 shrink-0" aria-hidden="true" /> {error}
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4">
+          <HomeButton variant="text" disabled={isSubmitting} onClick={retryError}>
+            {errorType === "submit" ? "Retry submission" : errorType === "bookmark" ? "Reload bookmarks" : "Retry loading"}
+          </HomeButton>
+          {canStartAnotherSet && <HomeButton variant="text" onClick={takeAnotherQuiz}>Start another set</HomeButton>}
+        </div>
       </div>}
-      <QuizToolbar
-        showAllQuestions={showAllQuestions}
-        onToggleShowAllQuestions={onToggleShowAllQuestions}
-      />
-
-      {!isSubmitted ? (
+      {loading ? <QuizSkeleton /> : !quizData.length ? (
+        <QuizEmptyView showAllQuestions={showAllQuestions} onQuestionSetChange={changeQuestionSet} />
+      ) : isSubmitted ? (
         <>
-          <>
-            <fieldset disabled={isLocked} className="min-w-0"><div className="bg-white p-3 ">
-              <div className="space-y-4">
+          <QuizResults
+            quizData={quizData}
+            selectedAnswers={selectedAnswers}
+            finalScore={finalScore ?? 0}
+            serverResult={serverResult}
+            serverComparison={serverComparison}
+            filterView={filterView}
+            setFilterView={setFilterView}
+            flagged={flagged}
+            showExplanation={showExplanation}
+            onToggleExplanation={toggleExplanation}
+            onReviewQuestion={reviewQuestion}
+            onReviewAgain={() => setIsSubmitted(false)}
+            onTakeAnotherQuiz={takeAnotherQuiz}
+            onBackToStudy={onBackToStudy}
+            onOpenHistory={onOpenHistory}
+          />
+          <div className="w-fit max-w-full">
+            <QuizOptions showAllQuestions={showAllQuestions} onQuestionSetChange={changeQuestionSet} />
+          </div>
+        </>
+      ) : (
+        <>
+          <fieldset disabled={isLocked} className="min-w-0">
+            <legend className="sr-only">Quiz questions and controls</legend>
+            <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_min(22rem,34%)] lg:gap-5">
+              <div className="min-w-0 rounded-xl bg-white p-3 ring-1 ring-us27-line sm:p-5">
                 <QuestionCard
+                  key={questionId}
                   currentQuestion={currentQuestion}
                   currentQuestionIndex={currentQuestionIndex}
                   totalQuestions={quizData.length}
-                  userAnswer={userAnswer}
-                  showExplanation={!!showExplanation[currentQuestionIndex]}
-                  onToggleExplanation={toggleExplanationForCurrent}
+                  userAnswer={selectedAnswers[currentQuestionIndex]}
                   onOptionClick={handleOptionClick}
-                  onClearSelection={clearSelection}
-                  onFetchAIExplanation={fetchAIExplanation}
                   onTouchStart={onTouchStart}
                   onTouchMove={onTouchMove}
                   onTouchEnd={onTouchEnd}
-                  animClass={animClass}
                 />
-
-                <QuizControls
-                  currentQuestionIndex={currentQuestionIndex}
-                  totalQuestions={quizData.length}
-                  onPrev={() => animateNavigate(-1)}
-                  onNext={() => animateNavigate(1)}
-                  onToggleFlag={toggleFlag}
-                  isFlagged={isFlagged}
-                  onBookmark={handleBookmark}
-                  isBookmarked={isBookmarked}
-                  loadingBM={loadingBM}
-                />
-                {currentQuestionIndex === quizData.length - 1 && (
-                  <div className="mt-4 flex justify-center">
-                    <button
-                      onClick={handleSubmit}
-                      className="px-12 py-2 bg-gradient-to-b from-emerald-600 to-emerald-800 text-white rounded items-center"
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        <TailSpin color="#fff" height={20} width={20} />
-                      ) : (
-                        "Submit"
-                      )}
-                    </button>
-                  </div>
-                )}
-
-                <QuestionPalette
-                  quizData={quizData}
-                  selectedAnswers={selectedAnswers}
-                  bookmarkedQuestions={bookmarkedQuestions}
-                  flagged={flagged}
-                  currentQuestionIndex={currentQuestionIndex}
-                  onJump={(idx) => animateJumpTo(idx, jumpToQuestion)}
-                  pillRefs={pillRefs}
-                />
+                <QuizAnswer id={answerId} visible={answerVisible} question={currentQuestion} onHide={toggleAnswerAndFocusTrigger}
+                  onFetchAIExplanation={fetchAIExplanation} />
+                <p role="status" className="sr-only">
+                  {answerVisible ? "Correct answer is " + currentQuestion.correctAnswer : ""}
+                </p>
+                <div className="mt-3 sm:mt-4">
+                  <QuizControls
+                    currentQuestionIndex={currentQuestionIndex}
+                    totalQuestions={quizData.length}
+                    onPrev={goPrev}
+                    onNext={goNext}
+                    onSubmit={handleSubmit}
+                    isSubmitting={isSubmitting}
+                  />
+                </div>
               </div>
-
-              <AIExplanationModal
-                open={aiModal.open}
-                onClose={closeAiModal}
-                title={aiModal.title}
-                loading={aiModal.loading}
-                error={aiModal.error}
-                content={aiModal.content}
-                question={currentQuestion}
-                userAnswer={userAnswer}
+              <QuizNavigator
+                open={navigatorOpen}
+                onOpenChange={setNavigatorOpen}
+                locked={isLocked}
+                quizData={quizData}
+                selectedAnswers={selectedAnswers}
+                currentQuestionIndex={currentQuestionIndex}
+                bookmarkedQuestions={bookmarkedQuestions}
+                flagged={flagged}
+                onJump={jumpToQuestion}
+                answerId={answerId}
+                answerVisible={answerVisible}
+                onToggleAnswer={togglePracticeAnswer}
+                onToggleFlag={toggleFlag}
+                onBookmark={handleBookmark}
+                loadingBookmark={loadingBM}
+                onClearSelection={clearSelection}
+                showAllQuestions={showAllQuestions}
+                onQuestionSetChange={changeQuestionSet}
+                onOpenFeedback={event => {
+                  event.currentTarget.focus({ preventScroll: true });
+                  setFeedbackQuestionId(questionId);
+                }}
               />
             </div>
-            </fieldset><div className=" bg-white py-4">
-              <QuestionFeedback questionId={currentQuestion._id} />
-            </div>
-          </>
+          </fieldset>
+          {isSubmitting && <p role="status" className="text-sm text-us27-muted">Submitting quiz…</p>}
+          {feedbackOpen && <QuestionFeedback key={questionId} questionId={questionId} questionNumber={currentQuestionIndex + 1}
+            userId={userId} onClose={() => setFeedbackQuestionId(null)} />}
+          <AIExplanationModal open={active && aiModal.open} onClose={closeAiModal} title={aiModal.title}
+            loading={aiModal.loading} error={aiModal.error} content={aiModal.content}
+            question={currentQuestion} userAnswer={selectedAnswers[currentQuestionIndex]} />
         </>
-      ) : (
-        <QuizResults
-          quizData={quizData}
-          selectedAnswers={selectedAnswers}
-          finalScore={resultsFinalScore}
-          serverResult={serverResult}
-          serverComparison={serverComparison}
-          filterView={filterView}
-          setFilterView={setFilterView}
-          flagged={flagged}
-          showExplanation={showExplanation}
-          onToggleExplanation={toggleExplanationForIndex}
-          onReviewQuestion={onReviewQuestion}
-          onReviewAgain={reviewAgain}
-          onTakeAnotherQuiz={resetAndRefetch}
-        />
       )}
-
-      {/* <details className="my-4 rounded-lg border border-blue-200 bg-blue-50 text-blue-900">
-        <summary className="cursor-pointer select-none px-3 py-2 font-semibold">
-          What’s new in Quiz
-        </summary>
-        <div className="px-3 pb-3 text-sm leading-relaxed">
-          <ul className="list-disc pl-5 space-y-1">
-            <li>Swipe left/right on mobile to change questions.</li>
-            <li>One-row question pills for easier navigation.</li>
-            <li>Clear selection button for the current question.</li>
-            <li>Option to flag questions for later review and tracking.</li>
-          </ul>
-        </div>
-      </details> */}
-    </div>
+    </section>
   );
 };
 
@@ -1641,6 +1589,9 @@ QuizComponent.propTypes = {
   userId: PropTypes.string.isRequired,
   topicName: PropTypes.string.isRequired,
   topicId: PropTypes.string,
+  active: PropTypes.bool,
+  onBackToStudy: PropTypes.func,
+  onOpenHistory: PropTypes.func,
 };
 
 export default QuizComponent;

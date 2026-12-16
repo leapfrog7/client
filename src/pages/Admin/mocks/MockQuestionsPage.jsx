@@ -1,3 +1,4 @@
+import { ADMIN_ACTION } from "../components/AdminUi";
 import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useParams } from "react-router-dom";
@@ -144,11 +145,11 @@ function MockQuestionsPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div className="space-y-5 min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between flex-wrap">
         <Link
           to="/adminDashboard/mocks"
-          className="inline-flex w-fit items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+          className="inline-flex w-fit items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           <FaArrowLeft />
           Back to Mock Tests
@@ -165,7 +166,7 @@ function MockQuestionsPage() {
 
       <MockInfoCard mockTest={mockTest} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2">
         <StatCard label="Total Questions" value={groupedStats.total} />
         <StatCard label="Active" value={groupedStats.active} />
         <StatCard label="Inactive" value={groupedStats.inactive} />
@@ -200,9 +201,14 @@ function MockQuestionsPage() {
 
       {questions.length ? (
         <div className="overflow-hidden rounded-lg border bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead className="bg-gray-50">
+          <div
+            role="region"
+            aria-label="Scrollable table"
+            tabIndex={0}
+            className="overflow-x-auto max-w-full min-w-0 overscroll-x-contain"
+          >
+            <table className="min-w-full divide-y divide-slate-200 text-sm block w-full md:table !text-xs md:!text-[13px]">
+              <thead className="bg-slate-50 hidden md:table-header-group">
                 <tr>
                   <Th>#</Th>
                   <Th>Question</Th>
@@ -212,16 +218,21 @@ function MockQuestionsPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-slate-100 bg-white block space-y-2 md:table-row-group md:space-y-0">
                 {questions.map((question, index) => (
-                  <tr key={question._id} className="hover:bg-gray-50">
-                    <Td>{question.orderNo || index + 1}</Td>
+                  <tr
+                    key={question._id}
+                    className="hover:bg-slate-50 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left md:table-row md:rounded-none md:border-0 md:p-0"
+                  >
+                    <Td label="#" full>
+                      {question.orderNo || index + 1}
+                    </Td>
 
-                    <Td>
-                      <p className="max-w-2xl whitespace-normal text-sm font-semibold leading-6 text-gray-900">
+                    <Td label="Question">
+                      <p className="max-w-2xl whitespace-normal text-sm font-semibold leading-6 text-slate-900">
                         {question.questionText}
                       </p>
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-slate-500">
                         Correct option:{" "}
                         <span className="font-semibold">
                           {String.fromCharCode(
@@ -231,18 +242,18 @@ function MockQuestionsPage() {
                       </p>
                     </Td>
 
-                    <Td>
+                    <Td label="Topic">
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold text-gray-700">
+                        <p className="text-xs font-semibold text-slate-700">
                           {question.subject || "-"}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-slate-500">
                           {question.topic || "-"}
                         </p>
                       </div>
                     </Td>
 
-                    <Td>
+                    <Td label="Status">
                       {question.isActive ? (
                         <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
                           Active
@@ -254,12 +265,15 @@ function MockQuestionsPage() {
                       )}
                     </Td>
 
-                    <Td align="right">
+                    <Td label="Actions" full align="right">
                       <div className="flex flex-wrap justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setPreviewQuestion(question)}
-                          className="inline-flex items-center gap-1 rounded border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                          className={
+                            ADMIN_ACTION +
+                            " inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          }
                         >
                           <FaEye />
                           Preview
@@ -267,7 +281,7 @@ function MockQuestionsPage() {
 
                         <Link
                           to={`/adminDashboard/mocks/${mockTestId}/questions/${question._id}/edit`}
-                          className="inline-flex items-center gap-1 rounded border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                          className="inline-flex items-center gap-1 rounded border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                         >
                           <FaEdit />
                           Edit
@@ -276,7 +290,10 @@ function MockQuestionsPage() {
                         <button
                           type="button"
                           onClick={() => openToggleConfirm(question)}
-                          className="inline-flex items-center gap-1 rounded border border-amber-200 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50"
+                          className={
+                            ADMIN_ACTION +
+                            " inline-flex items-center gap-1 rounded border border-amber-200 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50"
+                          }
                         >
                           <FaPowerOff />
                           {question.isActive ? "Deactivate" : "Activate"}
@@ -285,7 +302,10 @@ function MockQuestionsPage() {
                         <button
                           type="button"
                           onClick={() => openDeleteConfirm(question)}
-                          className="inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          className={
+                            ADMIN_ACTION +
+                            " inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          }
                         >
                           <FaTrash />
                           Delete
@@ -301,16 +321,19 @@ function MockQuestionsPage() {
       ) : null}
 
       {previewQuestion ? (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4 flex-wrap">
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold text-gray-900">
+            <div className="mb-4 flex items-center justify-between gap-3 flex-wrap gap-2">
+              <h3 className="text-lg font-semibold text-slate-900 !font-sans break-words">
                 Question Preview
               </h3>
               <button
                 type="button"
                 onClick={() => setPreviewQuestion(null)}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                className={
+                  ADMIN_ACTION +
+                  " rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                }
               >
                 Close
               </button>
@@ -353,21 +376,11 @@ function MockQuestionsPage() {
   );
 }
 
-function StatCard({ label, value, tone = "gray" }) {
-  const toneClasses = {
-    gray: "bg-gray-50 text-gray-900",
-    green: "bg-green-50 text-green-800",
-    amber: "bg-amber-50 text-amber-800",
-  };
-
+function StatCard({ label, value }) {
   return (
-    <div
-      className={`rounded-lg border p-4 ${toneClasses[tone] || toneClasses.gray}`}
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+    <div className="inline-flex min-w-0 items-center gap-1.5 text-[11px] leading-5">
+      <span className="text-slate-500">{label}</span>
+      <strong className="font-semibold text-slate-900">{value}</strong>
     </div>
   );
 }
@@ -385,14 +398,18 @@ function Th({ children, align = "left" }) {
   );
 }
 
-function Td({ children, align = "left" }) {
+function Td({ children, align = "left", label, full }) {
   return (
     <td
-      className={[
-        "px-4 py-3 align-top",
-        align === "right" ? "text-right" : "text-left",
-      ].join(" ")}
+      className={
+        "block min-w-0 [overflow-wrap:anywhere] md:table-cell md:px-4 md:py-3 md:align-top " +
+        (full ? "col-span-2 " : "") +
+        (align === "right" ? "md:text-right" : "text-left")
+      }
     >
+      <span className="mb-1 block text-[10px] font-semibold text-slate-500 md:hidden">
+        {label}
+      </span>
       {children}
     </td>
   );
@@ -410,6 +427,8 @@ Th.propTypes = {
 };
 
 Td.propTypes = {
+  label: PropTypes.string,
+  full: PropTypes.bool,
   children: PropTypes.node.isRequired,
   align: PropTypes.oneOf(["left", "right"]),
 };

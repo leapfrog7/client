@@ -168,11 +168,13 @@ const MOCK_TEST_SHARE_URL = "https://undersigned.in/mock-tests";
 
 import { formatMockDateTime } from "../../util/mockSchedule";
 import { Link } from "react-router-dom";
+import MockInlineNotice from "./MockInlineNotice";
 
 function MockTestPublicCTA({
   title = "Mock tests for the preparation of LDCE 2026",
   description = "Free timed mock tests for the December 2026 LDCE exam. Check the schedule, practise and review your score.",
   compact = false,
+  inline = false,
 }) {
   const [response, setResponse] = useState(null);
   const [loaded, setLoaded] = useState(false);
@@ -272,6 +274,13 @@ function MockTestPublicCTA({
         dateLabel +
         ". Check the schedule and availability."
       : "Free LDCE mock practice on UnderSigned. View mock tests, results and the schedule.";
+  // Home presentation alone: one notice during an active mock or the seven days before opening.
+  // Keep the default presentation and all request/window/identity behaviour unchanged elsewhere.
+  if (inline) {
+    const untilStart = Date.parse(reminder?.test.startAt) - clock;
+    const timely = active || (Number.isFinite(untilStart) && untilStart > 0 && untilStart <= 7 * 24 * 60 * 60 * 1000);
+    return loaded && reminder && timely ? <MockInlineNotice active={active} scheduled={reminder.kind === "scheduled"} dateLabel={dateLabel} /> : null;
+  }
   return (
     <>
       {loaded &&
@@ -450,6 +459,7 @@ MockTestPublicCTA.propTypes = {
   title: PropTypes.string,
   description: PropTypes.string,
   compact: PropTypes.bool,
+  inline: PropTypes.bool,
 };
 
 function FeaturePill({ icon, label }) {

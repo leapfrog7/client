@@ -1,254 +1,292 @@
 import PropTypes from "prop-types";
-import { useMemo, useState } from "react";
-import { MdClose, MdDeleteOutline, MdOutlineCalculate } from "react-icons/md";
-import { FaWhatsapp } from "react-icons/fa";
-
-const FACILITY_LABELS = {
-  SS: "Super Speciality",
-  NABH: "NABH",
-  NON_NABH: "Non-NABH",
-};
-
-const WARD_LABELS = {
-  PRIVATE: "Private",
-  SEMI_PRIVATE: "Semi-Private",
-  GENERAL: "General",
-};
-
-const TIER_LABELS = {
-  TIER_I: "Tier I",
-  TIER_II: "Tier II",
-  TIER_III: "Tier III",
-};
-
-const CghsCostEstimate = ({ items, onRemove, onClear }) => {
-  const [open, setOpen] = useState(false);
-
-  const numericItems = useMemo(
-    () => items.filter((item) => Number.isFinite(Number(item.amount))),
-    [items],
-  );
-
-  const nonNumericItems = useMemo(
-    () => items.filter((item) => !Number.isFinite(Number(item.amount))),
-    [items],
-  );
-
-  const total = useMemo(
-    () => numericItems.reduce((sum, item) => sum + Number(item.amount), 0),
-    [numericItems],
-  );
-
-  if (!items.length) return null;
-
-  const shareOnWhatsApp = () => {
-    const lines = [
-      "CGHS Cost Estimate",
-      "",
-      ...items.flatMap((item, index) => {
-        const rate = Number.isFinite(Number(item.amount))
-          ? `₹${Number(item.amount).toLocaleString("en-IN")}`
-          : item.raw || "Rate not numerically specified";
-
-        return [
-          `${index + 1}. ${item.name}`,
-          `CGHS Code: ${item.cghsCode}`,
-          `${TIER_LABELS[item.tier] || item.tier} · ${
-            FACILITY_LABELS[item.facility] || item.facility
-          } · ${WARD_LABELS[item.ward] || item.ward}`,
-          `Rate: ${rate}`,
-          "",
-        ];
-      }),
-      `Estimated Total: ₹${total.toLocaleString("en-IN")}`,
-    ];
-
-    if (nonNumericItems.length) {
-      lines.push(
-        `${nonNumericItems.length} item${
-          nonNumericItems.length > 1 ? "s have" : " has"
-        } no numeric rate and ${
-          nonNumericItems.length > 1 ? "are" : "is"
-        } not included in the total.`,
-      );
-    }
-
-    lines.push(
-      "",
-      "Checked using CGHS Rates on UnderSigned.",
-      "Rates are indicative and subject to applicable CGHS rules and conditions.",
+import { useEffect, useRef, useState } from "react";
+import { FiTrash2, FiChevronUp, FiClipboard } from "react-icons/fi";
+import CghsDialog from "../../components/Tools/cghs/CghsDialog";
+import CghsQuantityControl from "../../components/Tools/cghs/CghsQuantityControl";
+import {
+  isNumericRate,
+  money,
+  WARDS,
+  TIERS,
+  FACILITIES,
+  labelFor,
+  quantityOf,
+  estimateQuantity,
+  estimateTotal,
+  estimateLabel,
+} from "../../components/Tools/cghs/cghsUtils";
+export default function CghsCostEstimate({
+  items,
+  open,
+  onOpen,
+  onClose,
+  onRemove,
+  onClear,
+  onQuantityChange,
+}) {
+  const [confirmClear, setConfirmClear] = useState(false),
+    emptyButton = useRef(null);
+  useEffect(() => {
+    if (!open || !items.length) setConfirmClear(false);
+    if (open && !items.length)
+      emptyButton.current?.focus({ preventScroll: true });
+  }, [open, items.length]);
+  const total = estimateTotal(items),
+    count = estimateQuantity(items),
+    nonNumeric = items.reduce(
+      (sum, item) => sum + (!isNumericRate(item.amount) ? quantityOf(item) : 0),
+      0,
     );
-
-    const text = lines.join("\n");
-
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
-  };
-
+  const shareText = [
+    "CGHS Cost Estimate",
+    "",
+    ...items.flatMap((item, index) => {
+      const quantity = quantityOf(item),
+        numeric = isNumericRate(item.amount);
+      return [
+        index + 1 + ". " + item.name,
+        "CGHS Code: " + item.cghsCode,
+        [
+          labelFor(TIERS, item.tier),
+          labelFor(FACILITIES, item.facility),
+          labelFor(WARDS, item.ward),
+        ].join(" · "),
+        "Quantity: " + quantity,
+        "Unit rate: " +
+          (numeric
+            ? money(item.amount)
+            : item.raw || "Not numerically specified"),
+        "Line total: " +
+          (numeric
+            ? money(Number(item.amount) * quantity)
+            : "Excluded — no numeric rate"),
+        "",
+      ];
+    }),
+    "Estimated total: " + money(total),
+    nonNumeric
+      ? nonNumeric +
+        " item(s) have no numeric rate and are excluded from the total."
+      : "",
+    "Checked using CGHS Rates on UnderSigned.",
+    "Rates are indicative and subject to applicable CGHS rules and conditions.",
+  ].join("\n");
   return (
     <>
-      {/* Sticky mobile-friendly estimate bar */}
-      <div className="fixed bottom-3 left-1/2 z-40 w-[calc(100%-1rem)] max-w-xl -translate-x-1/2">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white px-4 py-3 shadow-lg"
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">
-              <MdOutlineCalculate size={20} />
-            </div>
-
-            <div className="min-w-0 text-left">
-              <p className="text-xs text-gray-500">Cost Estimate</p>
-
-              <p className="truncate text-sm font-semibold text-gray-800">
-                {items.length} {items.length === 1 ? "item" : "items"} · ₹
-                {total.toLocaleString("en-IN")}
-              </p>
-            </div>
-          </div>
-
-          <span className="shrink-0 text-sm font-medium text-blue-700">
-            View
-          </span>
-        </button>
-      </div>
-
-      {/* Overlay */}
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center">
-          <div className="max-h-[85vh] w-full overflow-hidden rounded-t-2xl bg-white shadow-xl md:max-w-xl md:rounded-2xl">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-              <div>
-                <h2 className="font-semibold text-gray-900">
-                  CGHS Cost Estimate
-                </h2>
-
-                <p className="text-xs text-gray-500">
-                  {items.length} selected{" "}
-                  {items.length === 1 ? "item" : "items"}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-full p-2 text-gray-500 hover:bg-gray-100"
-                aria-label="Close estimate"
-              >
-                <MdClose size={22} />
-              </button>
-            </div>
-
-            {/* Items */}
-            <div className="max-h-[55vh] overflow-y-auto px-3 py-3">
-              <div className="space-y-2">
-                {items.map((item) => {
-                  const hasNumericAmount = Number.isFinite(Number(item.amount));
-
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded-lg border border-gray-200 bg-white p-3"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-blue-900">
-                            {item.name}
-                          </p>
-
-                          <p className="mt-1 text-xs text-gray-500">
-                            {item.cghsCode} ·{" "}
-                            {TIER_LABELS[item.tier] || item.tier}
-                          </p>
-
-                          <p className="mt-1 text-xs text-gray-500">
-                            {FACILITY_LABELS[item.facility] || item.facility} ·{" "}
-                            {WARD_LABELS[item.ward] || item.ward}
-                          </p>
-                        </div>
-
-                        <div className="shrink-0 text-right">
-                          <p className="text-sm font-semibold text-gray-900">
-                            {hasNumericAmount
-                              ? `₹${Number(item.amount).toLocaleString(
-                                  "en-IN",
-                                )}`
-                              : item.raw || "—"}
-                          </p>
-
-                          <button
-                            type="button"
-                            onClick={() => onRemove(item.id)}
-                            className="mt-2 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-                          >
-                            <MdDeleteOutline size={16} />
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Total and actions */}
-            <div className="border-t border-gray-200 bg-gray-50 px-4 py-4">
-              <div className="flex items-end justify-between gap-4">
+      {items.length ? (
+        <div className="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 lg:left-auto lg:right-6 lg:max-w-sm lg:translate-x-0">
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={
+              "View cost estimate, " +
+              count +
+              " " +
+              (count === 1 ? "item" : "items") +
+              ", " +
+              money(total)
+            }
+            className="flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950 px-3 py-2 text-left text-white shadow-xl shadow-slate-950/20"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <FiClipboard
+                size={27}
+                aria-hidden="true"
+                className="shrink-0 rounded-lg bg-indigo-600 p-1 text-white"
+              />
+              <span className="min-w-0">
+                <span className="block text-[10px] leading-4 text-slate-300">
+                  {count} {count === 1 ? "item" : "items"} · {items.length}{" "}
+                  {items.length === 1 ? "rate" : "rates"}
+                </span>
+                <span className="block break-words text-sm font-bold leading-4 tabular-nums">
+                  {money(total)}
+                </span>
+              </span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-2 text-xs font-semibold">
+              View estimate
+              <FiChevronUp aria-hidden="true" />
+            </span>
+          </button>
+        </div>
+      ) : null}
+      <CghsDialog
+        open={open}
+        title="CGHS Cost Estimate"
+        description={
+          count +
+          " " +
+          (count === 1 ? "item" : "items") +
+          " · " +
+          items.length +
+          " selected " +
+          (items.length === 1 ? "rate" : "rates")
+        }
+        onClose={onClose}
+        footer={
+          items.length ? (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs text-gray-500">Estimated Total</p>
-
-                  <p className="text-2xl font-bold text-gray-900">
-                    ₹{total.toLocaleString("en-IN")}
+                  <p className="text-xs text-slate-500">Estimated total</p>
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="break-words text-lg font-bold tabular-nums text-slate-950"
+                  >
+                    {money(total)}
                   </p>
                 </div>
-
                 <button
                   type="button"
-                  onClick={onClear}
-                  className="text-xs text-gray-500 hover:text-red-600"
+                  onClick={() => setConfirmClear(true)}
+                  className="min-h-11 rounded-lg px-3 text-sm font-semibold text-red-700"
                 >
                   Clear all
                 </button>
               </div>
-
-              {nonNumericItems.length > 0 && (
-                <p className="mt-2 text-xs text-amber-700">
-                  {nonNumericItems.length}{" "}
-                  {nonNumericItems.length === 1 ? "item has" : "items have"} no
-                  numeric rate and {nonNumericItems.length === 1 ? "is" : "are"}{" "}
-                  not included in the total.
+              {nonNumeric ? (
+                <p className="text-xs leading-5 text-amber-800">
+                  {nonNumeric} {nonNumeric === 1 ? "item has" : "items have"} no
+                  numeric rate and {nonNumeric === 1 ? "is" : "are"} excluded
+                  from the total.
                 </p>
+              ) : null}
+              {confirmClear ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-2">
+                  <p className="text-sm font-semibold text-red-900">
+                    Remove all {count} selected items?
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClear(false)}
+                      className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold"
+                    >
+                      Keep items
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClear();
+                        setConfirmClear(false);
+                      }}
+                      className="min-h-11 rounded-lg bg-red-700 px-3 text-sm font-semibold text-white"
+                    >
+                      Clear estimate
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <a
+                  href={"https://wa.me/?text=" + encodeURIComponent(shareText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-11 items-center justify-center rounded-lg bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white"
+                >
+                  Share estimate on WhatsApp
+                </a>
               )}
-
-              <button
-                type="button"
-                onClick={shareOnWhatsApp}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white hover:bg-green-700"
-              >
-                <FaWhatsapp size={19} />
-                Share Estimate on WhatsApp
-              </button>
-
-              <p className="mt-3 text-center text-[11px] leading-relaxed text-gray-500">
-                This is an indicative estimate based on the selected CGHS rates.
-                Actual admissible or billed amounts may depend on applicable
-                rules and package conditions.
+              <p className="text-xs leading-5 text-slate-500">
+                Indicative estimate only. Actual admissible or billed amounts
+                depend on applicable rules and package conditions.
               </p>
             </div>
+          ) : (
+            <button
+              ref={emptyButton}
+              type="button"
+              onClick={onClose}
+              className="min-h-11 rounded-lg bg-indigo-700 px-4 text-sm font-semibold text-white"
+            >
+              Continue browsing
+            </button>
+          )
+        }
+      >
+        {items.length ? (
+          <ul className="space-y-3">
+            {items.map((item) => {
+              const quantity = quantityOf(item),
+                numeric = isNumericRate(item.amount),
+                label = estimateLabel(item);
+              return (
+                <li
+                  key={item.id}
+                  className="min-w-0 rounded-xl border border-slate-200 bg-white p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-[13px] font-semibold leading-[18px] text-slate-950">
+                        {item.name}
+                      </h3>
+                      <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                        {item.cghsCode} · {labelFor(TIERS, item.tier)}
+                      </p>
+                      <p className="text-xs leading-5 text-slate-500">
+                        {labelFor(FACILITIES, item.facility)} ·{" "}
+                        {labelFor(WARDS, item.ward)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(item.id)}
+                      aria-label={"Remove " + label}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <FiTrash2 aria-hidden="true" size={18} />
+                    </button>
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">
+                    Unit rate:{" "}
+                    <span className="font-medium">
+                      {numeric
+                        ? money(item.amount)
+                        : item.raw || "Not numerically specified"}
+                    </span>
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <CghsQuantityControl
+                      quantity={quantity}
+                      onChange={(value) => onQuantityChange(item.id, value)}
+                      label={label}
+                    />
+                    <div className="min-w-0 text-right">
+                      <p className="text-[11px] leading-4 text-slate-500">
+                        Line total
+                      </p>
+                      <p className="break-words text-sm font-semibold tabular-nums text-slate-950">
+                        {numeric
+                          ? money(Number(item.amount) * quantity)
+                          : "Not included"}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="py-4 text-center">
+            <FiClipboard
+              className="mx-auto mb-2 text-slate-300"
+              size={28}
+              aria-hidden="true"
+            />
+            <h3 className="font-semibold text-slate-950">
+              Your estimate is empty
+            </h3>
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-500">
+              Tap + beside a rate to add it. Adjust quantities here or beside
+              the procedure.
+            </p>
           </div>
-        </div>
-      )}
+        )}
+      </CghsDialog>
     </>
   );
-};
-
+}
 CghsCostEstimate.propTypes = {
   items: PropTypes.arrayOf(
     PropTypes.shape({
@@ -260,10 +298,13 @@ CghsCostEstimate.propTypes = {
       ward: PropTypes.string.isRequired,
       amount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
       raw: PropTypes.string,
+      quantity: PropTypes.number,
     }),
   ).isRequired,
+  open: PropTypes.bool.isRequired,
+  onOpen: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired,
   onRemove: PropTypes.func.isRequired,
   onClear: PropTypes.func.isRequired,
+  onQuantityChange: PropTypes.func.isRequired,
 };
-
-export default CghsCostEstimate;

@@ -1,93 +1,103 @@
-import "tailwindcss/tailwind.css";
-import { FaWhatsapp } from "react-icons/fa";
+import { trialGuidance } from "../auth/trialGuidance";
+import { pageFrame } from "../components/layout/pageFrame";
+import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { MdAppRegistration, MdPayment, MdCheckCircle } from "react-icons/md";
+import PropTypes from "prop-types";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import SubscriptionAccount from "../components/subscription/SubscriptionAccount";
+import SubscriptionCheckout from "../components/subscription/SubscriptionCheckout";
+import SubscriptionPlans from "../components/subscription/SubscriptionPlans";
+import { formatRupees, offerDraft, upgradeAmount } from "../components/subscription/ldceOfferDraft";
 
-const Subscribe = () => {
-  const upiLink =
-    "upi://pay?pa=7827097711@ptyes&pn=SeemaBhardwaj&am=699.00&cu=INR&tn=Payment%20for%20Undersigned%20registration";
-
+export default function Subscribe({ isLoggedIn, accessTier, isAdmin, refreshAccess }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-blue-200 to-indigo-200 text-white p-6">
+    <main className={pageFrame + " pb-12 pt-7 font-us27 text-us27-ink [overflow-wrap:anywhere] sm:pt-10 lg:pt-12"}>
       <Helmet>
-        <title>Subscription - UnderSigned</title>
+        <title>LDCE subscription plans | UnderSigned</title>
         <link rel="canonical" href="https://undersigned.in/subscribe" />
-        <meta
-          name="description"
-          content="Subscribe to our platform to gain access to exclusive quizzes tailored for the SO LDCE exam. We offer MCQ-based quizzes for Paper I and Paper II, with explanations for each concept or rule."
-        />
+        <meta name="description" content="Compare UnderSigned study plans for the Section Officers LDCE and check your existing study access." />
       </Helmet>
 
-      <div className="max-w-2xl w-full bg-white text-gray-900 shadow-2xl rounded-lg p-8">
-        <h1 className="text-4xl font-extrabold text-center mb-6 text-blue-600">
-          Steps to Subscribe
+      <header className="max-w-3xl">
+        <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight text-us27-brand sm:text-5xl">
+          LDCE subscription plans
         </h1>
+        <p className="mt-3 text-base leading-7 text-us27-muted sm:text-lg">
+          Choose past-paper practice, prepare across the full {offerDraft.cadre} syllabus or explore with a free trial.
+        </p>
+      </header>
 
-        <div className="space-y-8">
-          <div className="flex items-start text-lg">
-            <MdAppRegistration className="text-blue-600 text-3xl" />
-            <span className="ml-4">
-              Go to the
-              <a
-                className="text-blue-700 font-semibold underline ml-2 hover:text-blue-900 transition"
-                href="/register"
-              >
-                Registration Page
-              </a>
-              and register yourself. Your mobile number will be your login ID.
-            </span>
-          </div>
+      <div className="mt-6 space-y-7 sm:mt-8 sm:space-y-9">
+        {isLoggedIn && (
+          <SubscriptionAccount isLoggedIn={isLoggedIn} tier={accessTier} isAdmin={isAdmin} refreshAccess={refreshAccess} />
+        )}
 
-          <div className="flex flex-col items-start text-lg">
-            <div className="flex items-start">
-              <MdPayment className="text-blue-600 text-3xl" />
-              <span className="ml-4">
-                After successful registration, make payment and share a
-                screenshot via WhatsApp.
-                <a
-                  href="https://wa.me/918368371597"
-                  className="text-green-700 flex items-center font-semibold underline mt-2 hover:text-green-900 transition"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Contact on WhatsApp <FaWhatsapp className="ml-2 text-2xl" />
-                </a>
-              </span>
+        <SubscriptionPlans showRegistration={!isLoggedIn} />
+        {isLoggedIn && !isAdmin && <SubscriptionCheckout onVerifiedRefresh={refreshAccess} />}
+
+        <section aria-labelledby="plan-policy-heading" className="rounded-xl bg-slate-50 p-5 sm:p-7">
+          <h2 id="plan-policy-heading" className="text-xl font-bold text-us27-brand sm:text-2xl">Plan terms and common questions</h2>
+          <dl className="mt-4 grid gap-5 sm:grid-cols-2 sm:gap-6">
+            <div>
+              <dt className="font-semibold text-us27-brand">Two exam cycles</dt>
+              <dd className="mt-1 text-sm leading-6 text-us27-muted">
+                Access starts after payment verification and lasts up to 30 calendar months. An earlier cutoff may apply after the final {offerDraft.cadre} paper of the second covered cycle. Settings shows the provisional expiry while the schedule is pending. Plans renew through a new purchase.
+              </dd>
             </div>
-            <div className="mt-4 text-center">
-              <a
-                href={upiLink}
-                className="hover:scale-110 transition-transform"
-              >
-                <img
-                  src="/QRcode.png"
-                  alt="QR Code"
-                  className="w-48 h-48 mx-auto border-4 border-blue-500 rounded-lg shadow-lg hover:shadow-2xl transition transform duration-300"
-                />
-              </a>
-              <p className="text-lg font-semibold mt-2">
-                <a
-                  className="text-blue-700 underline hover:text-blue-900 transition"
-                  href={upiLink}
-                >
-                  Click Here
-                </a>{" "}
-                or Scan the QR code to make a payment
-              </p>
+            <div>
+              <dt className="flex items-start gap-2 font-semibold text-us27-brand">
+                <ArrowUpRight size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+                Upgrade for {formatRupees(upgradeAmount)}
+              </dt>
+              <dd className="mt-1 text-sm leading-6 text-us27-muted">
+                Submit valid proof before your PYQs + Mocks plan expires. The original expiry still applies. If verification finishes after expiry and the upgrade cannot be activated, we’ll arrange a refund or a credit you agree to.
+              </dd>
             </div>
-          </div>
+            <div>
+              <dt className="font-semibold text-us27-brand">24-hour trial</dt>
+              <dd className="mt-1 text-sm leading-6 text-us27-muted">
+                {trialGuidance} One trial per user. Expired subscribers cannot start a trial. The trial includes Paper I and II topic quizzes, full and topic-wise PYQs with online review, and Current Affairs. PYQ result exports and question review for closed mocks in the new cycles require paid access.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-us27-brand">Payment under verification</dt>
+              <dd className="mt-1 text-sm leading-6 text-us27-muted">
+                While manual payments are in use, we review valid proof by the end of the next working day. Your account shows this status once proof is recorded.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-us27-brand">After expiry</dt>
+              <dd className="mt-1 text-sm leading-6 text-us27-muted">
+                Your scores and attempt summaries stay available under the existing free-access and ownership rules. Paid questions, explanations and new exports require an active grant.
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-          <div className="flex items-start text-lg">
-            <MdCheckCircle className="text-blue-600 text-3xl" />
-            <span className="ml-4">
-              Your account will be activated within a few minutes, giving you
-              access to all the topics.
-            </span>
+        {!isLoggedIn && (
+          <SubscriptionAccount isLoggedIn={false} refreshAccess={refreshAccess} />
+        )}
+
+        <section aria-labelledby="existing-subscription-heading" className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 sm:p-5">
+          <ShieldCheck size={22} aria-hidden="true" className="mt-0.5 shrink-0 text-us27-brand" />
+          <div className="min-w-0">
+            <h2 id="existing-subscription-heading" className="text-lg font-bold text-us27-brand">Existing LDCE 2026 users</h2>
+            <p className="mt-1 text-sm leading-6 text-us27-muted">
+              Access for the 2025 and 2026 pair has ended. Activations from 1 December 2025 through 13 December 2026 include LDCE 2027. Check Settings for your account validity or contact support about earlier terms.
+            </p>
+            <Link to="/terms" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-white px-3 text-sm font-semibold text-us27-brand hover:bg-indigo-50">Read Terms &amp; Conditions</Link>
           </div>
-        </div>
+        </section>
+
       </div>
-    </div>
-  );
-};
 
-export default Subscribe;
+    </main>
+  );
+}
+
+Subscribe.propTypes = {
+  isLoggedIn: PropTypes.bool.isRequired,
+  accessTier: PropTypes.string,
+  isAdmin: PropTypes.bool,
+  refreshAccess: PropTypes.func.isRequired,
+};

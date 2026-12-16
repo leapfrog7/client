@@ -1,56 +1,37 @@
 import PropTypes from "prop-types";
-
-const TYPES = [
+const types = [
   { label: "All", value: "" },
   { label: "PIB", value: "PIB" },
-  // { label: "Govt Scheme", value: "GOVT_SCHEME" },
   { label: "Misc", value: "MISC" },
-  { label: "Your Bookmarks", value: "__BOOKMARKS__" },
 ];
-
-const FiltersBar = ({ selectedType, onTypeChange, bookmarkCount = 0 }) => {
+export default function FiltersBar({ selectedType, onTypeChange }) {
   return (
-    <div className="mx-2 my-3 rounded-2xl border bg-white p-3 shadow-sm">
-      <div className="flex flex-wrap gap-2">
-        {TYPES.map((t) => {
-          const active = selectedType === t.value;
-          const isBookmarks = t.value === "__BOOKMARKS__";
-
-          return (
-            <button
-              key={t.value || "ALL"}
-              onClick={() => onTypeChange(t.value)}
-              type="button"
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition
-                ${
-                  active
-                    ? "bg-amber-600 text-white border-amber-600"
-                    : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
-                }`}
-            >
-              <span className="inline-flex items-center gap-2">
-                {t.label}
-                {isBookmarks ? (
-                  <span
-                    className={`inline-flex items-center justify-center min-w-[22px] h-[18px] px-1.5 rounded-full text-[11px] font-bold
-                      ${active ? "bg-white/20 text-white" : "bg-gray-100 text-gray-700"}`}
-                  >
-                    {bookmarkCount}
-                  </span>
-                ) : null}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+    <div
+      role="group"
+      aria-label="Article source"
+      className="flex min-w-0 flex-wrap items-center gap-1"
+    >
+      <span className="w-full text-xs font-medium text-slate-600">Source</span>
+      {types.map(({ label, value }) => (
+        <button
+          key={value || "all"}
+          type="button"
+          aria-pressed={selectedType === value}
+          onClick={() => onTypeChange(value)}
+          className={
+            "min-h-[44px] rounded-md px-2.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-us27-brand " +
+            (selectedType === value
+              ? "bg-us27-brand/5 text-us27-brand"
+              : "text-slate-600 hover:bg-slate-100")
+          }
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
-};
-
+}
 FiltersBar.propTypes = {
   selectedType: PropTypes.string,
   onTypeChange: PropTypes.func.isRequired,
-  bookmarkCount: PropTypes.number,
 };
-
-export default FiltersBar;

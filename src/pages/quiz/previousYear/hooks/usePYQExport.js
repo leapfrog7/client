@@ -31,12 +31,16 @@ export default function usePYQExport(exportPath) {
     const token = currentToken();
     if (!token || !exportPath) throw new Error("Export is unavailable.");
     // A feature denial must stay on the result screen, not trigger the global403 redirect.
-    const data = await pyq.post(exportPath, {}, { validateStatus: status => status >= 200 && status < 300 || status === 403 });
+    let denied = false;
+    const data = await pyq.post(exportPath, {}, { validateStatus: status => {
+      denied = status === 403;
+      return denied || (status >= 200 && status < 300);
+    } });
     if (!alive.current || currentToken() !== token) throw new Error("Session changed. Please reopen your result.");
-    if (data.code === "PYQ_EXPORT_PAID_ONLY") {
-      setAccess(false); setAccessError(""); throw new Error(data.message);
+    if (denied || data?.code === "PYQ_EXPORT_PAID_ONLY") {
+      setAccess(false); setAccessError(""); throw new Error(data?.message || "Paid access is required to export this result.");
     }
-    if (data.code) throw new Error(data.message || "Export is unavailable.");
+    if (data?.code) throw new Error(data.message || "Export is unavailable.");
     setAccess(true); setAccessError(""); return data;
   }, [exportPath]);
   return { canExport: access === true, denied: access === false && !accessError, accessError, refresh, authorize };

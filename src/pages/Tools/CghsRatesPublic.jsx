@@ -1,315 +1,247 @@
-import { SERVER_ORIGIN } from "../../util/serverConfig.js";
-import { useEffect, useMemo, useState } from "react";
+import { pageFrame } from "../../components/layout/pageFrame";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { MdNavigateBefore, MdNavigateNext, MdCancel } from "react-icons/md";
-import { Link } from "react-router-dom";
-import Loading from "../../components/Loading";
-import PageFeedback from "../../components/PageFeedback";
 import { Helmet } from "react-helmet-async";
-import { FiShare2, FiInfo } from "react-icons/fi";
+import { FiInfo, FiClipboard } from "react-icons/fi";
+import { SERVER_ORIGIN } from "../../util/serverConfig";
+import PageFeedback from "../../components/PageFeedback";
 import CghsCostEstimate from "./CghsCostEstimate";
-import { toast } from "react-hot-toast";
-
-import CghsGuidelinesModal from "./CghsGuidelinesModal"; // adjust path
-// ---------- helpers ----------
-const TIERS = [
-  { value: "TIER_I", label: "Tier I" },
-  { value: "TIER_II", label: "Tier II" },
-  { value: "TIER_III", label: "Tier III" },
-];
-
-const WARD_CHIPS = [
-  { value: "PRIVATE", label: "Private" },
-  { value: "SEMI_PRIVATE", label: "Semi-Private" },
-  { value: "GENERAL", label: "General" },
-];
-
-const WARD_LABEL = {
-  PRIVATE: "Private",
-  SEMI_PRIVATE: "Semi-Private",
-  GENERAL: "General",
-};
-
-const FACILITY_ROWS = [
-  { key: "SS", label: "Super Spl." },
-  { key: "NABH", label: "NABH" },
-  { key: "NON_NABH", label: "Non-NABH" },
-  // render only if showSS=true
-];
-
-function formatCell(cell) {
-  if (!cell) return "—";
-  if (cell.amount !== null && cell.amount !== undefined && cell.amount !== "") {
-    const n = Number(cell.amount);
-    if (Number.isFinite(n)) return `₹${n.toLocaleString("en-IN")}`;
-  }
-  const raw = String(cell.raw || "").trim();
-  return raw ? raw : "—";
-}
-
-function getRateCell(proc, tier, facility, ward) {
-  return proc?.rates?.[tier]?.[facility]?.[ward] || null;
-}
-
-const chipBase =
-  "px-3 py-1.5 rounded-full text-sm border transition whitespace-nowrap";
-const chipOn = "bg-blue-600 text-white border-blue-600";
-const chipOff = "bg-white text-gray-700 border-gray-200 hover:bg-gray-50";
-
-const CghsRatesPublic = () => {
-  // keep old link working (same component path unchanged)
-  const BASE_URL = SERVER_ORIGIN;
-  // const BASE_URL = "http://localhost:5000";
-
-  // IMPORTANT: your app.js mounts public V2 here:
-  const API = `${BASE_URL}/api/v1/public-cghs-rates-v2`;
-
-  // paging
-  const limit = 10;
-  const [page, setPage] = useState(1);
-
-  // filters
-  const [q, setQ] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [guidelinesOpen, setGuidelinesOpen] = useState(false);
-  const [tier, setTier] = useState("TIER_I"); // default Tier I
-  // const [ward, setWard] = useState("PRIVATE"); // default Private
-  const [selectedWards, setSelectedWards] = useState([
-    "PRIVATE",
-    "SEMI_PRIVATE",
-  ]);
-  //  const [showSS, setShowSS] = useState(false); // SS chip
-
-  // “More options”
-  // const [moreOpen, setMoreOpen] = useState(false);
-  // const [showNonNabh, setShowNonNabh] = useState(false); // hidden by default
-  // const [showRawOnExpand, setShowRawOnExpand] = useState(true);
-
-  // data
-  const [loading, setLoading] = useState(true);
-  const [loadingRows, setLoadingRows] = useState(false);
-
-  const [activeRateSet, setActiveRateSet] = useState(null);
-
-  const [items, setItems] = useState([]); // list results (code+name+speciality)
-  const [total, setTotal] = useState(0);
-
-  // details per row (cghsCode -> full procedure doc)
-  const [detailsMap, setDetailsMap] = useState({});
-  // const [expanded, setExpanded] = useState({}); // code -> true/false
-
-  const skip = (page - 1) * limit;
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(total / limit)),
-    [total, limit],
-  );
-
-  const [estimateItems, setEstimateItems] = useState([]);
-
+import CghsGuidelinesModal from "./CghsGuidelinesModal";
+import CghsRateChoice from "../../components/Tools/cghs/CghsRateChoice";
+import CghsShareButton from "../../components/Tools/cghs/CghsShareButton";
+import {
+  CghsPageHeader,
+  CghsSelect,
+  CghsSearch,
+  CghsPagination,
+  CghsNotice,
+  CghsLoading,
+} from "../../components/Tools/cghs/CghsCommon";
+import {
+  WARDS,
+  TIERS,
+  FACILITIES,
+  formatRate,
+  hasRate,
+  labelFor,
+  scrollToResults,
+  quantityOf,
+  estimateQuantity,
+  estimateLabel,
+  MAX_ESTIMATE_QUANTITY,
+} from "../../components/Tools/cghs/cghsUtils";
+const API = SERVER_ORIGIN + "/api/v1/public-cghs-rates-v2",
+  limit = 10;
+export default function CghsRatesPublic() {
+  const [q, setQ] = useState(""),
+    [filters, setFilters] = useState({ query: "", page: 1 });
+  const [tier, setTier] = useState("TIER_I"),
+    [entitlement, setEntitlement] = useState("PRIVATE");
+  const [result, setResult] = useState(null),
+    [listLoading, setListLoading] = useState(true),
+    [listError, setListError] = useState("");
+  const [details, setDetails] = useState({}),
+    [reload, setReload] = useState(0),
+    [detailRetry, setDetailRetry] = useState(0);
+  const [estimateItems, setEstimateItems] = useState([]),
+    [guidelinesOpen, setGuidelinesOpen] = useState(false),
+    [announcement, setAnnouncement] = useState("");
+  const [estimateOpen, setEstimateOpen] = useState(false);
+  const cache = useRef(new Map()),
+    resultsRef = useRef(null);
+  const wantedQuery = q.trim().length >= 2 ? q.trim() : "",
+    pendingQuery = wantedQuery !== filters.query;
   useEffect(() => {
-    setDetailsMap({});
-  }, [activeRateSet?._id]);
-
-  useEffect(() => {
-    const trimmed = q.trim();
-
-    // Empty or fewer than 3 characters:
-    // show the normal unfiltered list.
-    if (trimmed.length < 3) {
-      setSearchQuery("");
-      return;
-    }
-
-    // Only debounce actual searches of 3+ characters.
-    const timer = setTimeout(() => {
-      setSearchQuery(trimmed);
-    }, 300);
-
+    const timer = setTimeout(
+      () =>
+        setFilters((current) =>
+          current.query === wantedQuery
+            ? current
+            : { query: wantedQuery, page: 1 },
+        ),
+      wantedQuery ? 350 : 0,
+    );
     return () => clearTimeout(timer);
-  }, [q]);
-
-  // reset paging when filters change
-  useEffect(() => {
-    setPage(1);
-  }, [searchQuery]);
-
-  // fetch list
+  }, [wantedQuery]);
   useEffect(() => {
     const controller = new AbortController();
-
-    const run = async () => {
-      try {
-        setLoadingRows(true);
-
-        const res = await axios.get(`${API}/search`, {
-          params: {
-            q: searchQuery,
-            page,
-            limit,
-            skip,
-          },
-          signal: controller.signal,
-        });
-
-        const apiItems = res.data?.items || [];
-        const apiTotal =
-          typeof res.data?.total === "number"
-            ? res.data.total
-            : typeof res.data?.count === "number"
-              ? res.data.count
-              : 0;
-
-        setActiveRateSet(res.data?.activeRateSet || null);
-        setItems(apiItems);
-        setTotal(apiTotal);
-      } catch (e) {
-        if (e.code !== "ERR_CANCELED") {
-          console.error(e);
-          setItems([]);
-          setTotal(0);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-          setLoadingRows(false);
-        }
-      }
-    };
-
-    run();
-
-    return () => controller.abort();
-  }, [API, searchQuery, page, limit, skip]);
-
-  // fetch details for visible items (so cards can show NABH + SS without expanding)
-  // Fetch details only for visible procedures that are not already cached
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const run = async () => {
-      if (!items.length) return;
-
-      const missing = items
-        .map((item) => item.cghsCode)
-        .filter((code) => code && !detailsMap[code]);
-
-      if (!missing.length) return;
-
-      try {
-        const results = await Promise.all(
-          missing.map((code) =>
-            axios
-              .get(`${API}/procedure/${code}`, {
-                signal: controller.signal,
-              })
-              .then((response) => response.data)
-              .catch((error) => {
-                if (error.code === "ERR_CANCELED") {
-                  return null;
-                }
-
-                console.error(`Failed to fetch procedure ${code}`, error);
-                return null;
-              }),
-          ),
-        );
-
+    setListLoading(true);
+    setListError("");
+    axios
+      .get(API + "/search", {
+        params: { q: filters.query, page: filters.page, limit },
+        signal: controller.signal,
+        timeout: 12000,
+      })
+      .then((response) => {
         if (controller.signal.aborted) return;
-
-        setDetailsMap((prev) => {
-          const next = { ...prev };
-
-          results.forEach((doc) => {
-            if (doc?.cghsCode) {
-              next[doc.cghsCode] = doc;
-            }
-          });
-
-          return next;
-        });
-      } catch (error) {
-        if (error.code !== "ERR_CANCELED") {
-          console.error(error);
+        const data = response.data;
+        if (!Array.isArray(data?.items) || !data.activeRateSet?._id)
+          throw new Error("Invalid rate-list response");
+        const total = Number.isFinite(data.total)
+          ? data.total
+          : Number.isFinite(data.count)
+            ? data.count
+            : data.items.length;
+        const lastPage = Math.max(1, Math.ceil(total / limit));
+        if (filters.page > lastPage) {
+          setFilters((current) => ({ ...current, page: lastPage }));
+          return;
         }
-      }
-    };
-
-    run();
-
-    return () => {
-      controller.abort();
-    }; // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, API]);
-
-  const pageInfo = useMemo(() => {
-    if (!total) return "0 results";
-    const from = skip + 1;
-    const to = Math.min(skip + items.length, total);
-    return `Showing ${from}–${to} of ${total}`;
-  }, [skip, items.length, total]);
-
-  // const toggleExpanded = (code) => {
-  //   setExpanded((p) => ({ ...p, [code]: !p[code] }));
-  // };
-
-  const visibleWards = useMemo(() => {
-    const wards = ["PRIVATE"];
-
-    if (selectedWards.includes("SEMI_PRIVATE")) {
-      wards.push("SEMI_PRIVATE");
+        setResult({
+          items: data.items,
+          total,
+          activeRateSet: data.activeRateSet,
+          page: filters.page,
+          query: filters.query,
+        });
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted && err.code !== "ERR_CANCELED")
+          setListError(
+            err.response?.status === 404
+              ? "No rate list is available right now. Please try again later."
+              : "The rate list could not be loaded. Check your connection and try again.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setListLoading(false);
+      });
+    return () => controller.abort();
+  }, [filters, reload]);
+  const items = useMemo(() => result?.items || [], [result]),
+    activeRateSet = result?.activeRateSet,
+    rateSetId = activeRateSet?._id;
+  useEffect(() => {
+    if (!rateSetId || !items.length) return;
+    const controller = new AbortController();
+    setDetails(
+      Object.fromEntries(
+        items.map((item) => [
+          item.cghsCode,
+          cache.current.has(rateSetId + ":" + item.cghsCode)
+            ? {
+                rateSetId,
+                status: "ready",
+                procedure: cache.current.get(rateSetId + ":" + item.cghsCode),
+              }
+            : { rateSetId, status: "loading" },
+        ]),
+      ),
+    );
+    for (const item of items) {
+      const key = rateSetId + ":" + item.cghsCode;
+      if (cache.current.has(key)) continue;
+      axios
+        .get(API + "/procedure/" + encodeURIComponent(item.cghsCode), {
+          signal: controller.signal,
+          timeout: 12000,
+        })
+        .then((response) => {
+          if (controller.signal.aborted) return;
+          const procedure = response.data;
+          if (procedure?.cghsCode !== item.cghsCode)
+            throw new Error("Invalid procedure response");
+          if (String(procedure.rateSetId) !== String(rateSetId)) {
+            setDetails((current) => ({
+              ...current,
+              [item.cghsCode]: { rateSetId, status: "error", changed: true },
+            }));
+            return;
+          }
+          cache.current.set(key, procedure);
+          while (cache.current.size > 200)
+            cache.current.delete(cache.current.keys().next().value);
+          setDetails((current) => ({
+            ...current,
+            [item.cghsCode]: { rateSetId, status: "ready", procedure },
+          }));
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted && err.code !== "ERR_CANCELED")
+            setDetails((current) => ({
+              ...current,
+              [item.cghsCode]: { rateSetId, status: "error" },
+            }));
+        });
     }
-
-    if (selectedWards.includes("GENERAL")) {
-      wards.push("GENERAL");
-    }
-
-    return wards;
-  }, [selectedWards]);
-
-  const addToEstimate = ({ procedure, facility, ward, cell }) => {
-    if (!procedure || !cell) return;
-
-    const id = [procedure.cghsCode, tier, facility, ward].join("-");
-
-    setEstimateItems((prev) => {
-      if (prev.some((item) => item.id === id)) {
-        return prev;
-      }
-
-      toast.success("Added to cost estimate");
-
-      return [
-        ...prev,
-        {
-          id,
-          cghsCode: procedure.cghsCode,
-          name: procedure.name,
-          speciality: procedure.speciality || "",
-          tier,
-          facility,
-          ward,
-          amount: cell.amount,
-          raw: cell.raw || "",
-        },
-      ];
-    });
-  };
-
-  const removeFromEstimate = (id) => {
-    setEstimateItems((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const clearEstimate = () => {
-    setEstimateItems([]);
-  };
-
-  if (loading) return <Loading />;
-
+    return () => controller.abort();
+  }, [items, rateSetId, detailRetry]);
+  const visibleWards = WARDS.filter(
+      (ward) => entitlement === "ALL" || entitlement === ward.value,
+    ),
+    total = result?.total || 0,
+    totalPages = Math.max(1, Math.ceil(total / limit));
+  const busy =
+    listLoading ||
+    pendingQuery ||
+    result?.page !== filters.page ||
+    result?.query !== filters.query;
+  const failedDetails = items.some(
+      (item) =>
+        details[item.cghsCode]?.rateSetId === rateSetId &&
+        details[item.cghsCode]?.status === "error",
+    ),
+    changedRateSet = items.some(
+      (item) =>
+        details[item.cghsCode]?.rateSetId === rateSetId &&
+        details[item.cghsCode]?.changed,
+    );
+  const effective = new Date(activeRateSet?.effectiveFrom),
+    effectiveLabel =
+      activeRateSet?.effectiveFrom && Number.isFinite(+effective)
+        ? effective.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : null;
+  function toggleRate(procedure, facility, ward, cell) {
+    const id = [rateSetId, procedure.cghsCode, tier, facility, ward].join(":");
+    const selected = estimateItems.some((item) => item.id === id);
+    setEstimateItems((current) =>
+      current.some((item) => item.id === id)
+        ? current.filter((item) => item.id !== id)
+        : [
+            ...current,
+            {
+              id,
+              cghsCode: procedure.cghsCode,
+              name: procedure.name,
+              speciality: procedure.speciality || "",
+              tier,
+              facility,
+              ward,
+              amount: cell.amount,
+              raw: cell.raw || "",
+              quantity: 1,
+            },
+          ],
+    );
+    setAnnouncement(
+      procedure.name +
+        (selected
+          ? " removed from your estimate."
+          : " added to your estimate. Quantity 1."),
+    );
+  }
+  function changeQuantity(id, quantity) {
+    if (
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_ESTIMATE_QUANTITY
+    )
+      return;
+    setEstimateItems((current) =>
+      current.map((item) => (item.id === id ? { ...item, quantity } : item)),
+    );
+  }
   return (
-    <div
-      className={`p-2 max-w-6xl mx-auto animate-fade-in ${
-        estimateItems.length ? "pb-24" : ""
-      }`}
+    <main
+      className={
+        pageFrame + " cghs-page [overflow-wrap:anywhere] [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-indigo-500 [&_:focus-visible]:outline-offset-2 rounded-2xl bg-slate-50/70 py-4 sm:py-6 lg:py-7 " +
+        (estimateItems.length ? "pb-32 sm:pb-32" : "")
+      }
     >
       <Helmet>
         {/* Primary */}
@@ -402,384 +334,340 @@ const CghsRatesPublic = () => {
   }
   `}</script>
       </Helmet>
-
-      <h1 className="text-2xl md:text-3xl font-bold text-center text-blue-800 mb-2 mt-4">
-        Latest CGHS Rates 📋
-      </h1>
-
-      <p className="text-center text-gray-600 text-sm md:text-base mb-4 max-w-2xl mx-auto leading-relaxed">
-        Search and Find Latest CGHS procedures and view rates in the most
-        convenient manner.
-      </p>
-
-      {/* Sticky filter bar (mobile-first) */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 -mx-2 px-2 py-3">
-        {/* Tier tabs */}
-        <div className="mt-1">
-          <div className="inline-flex w-full rounded-md border border-gray-200 bg-gray-50 p-1 shadow-sm">
-            {TIERS.map((t) => {
-              const active = tier === t.value;
-              return (
-                <button
-                  key={t.value}
-                  onClick={() => setTier(t.value)}
-                  className={[
-                    "flex-1 rounded-md px-3 py-2 text-sm font-semibold transition",
-                    "focus:outline-none focus:ring-2 focus:ring-blue-600/30",
-                    active
-                      ? "bg-white text-blue-800 shadow border border-gray-200"
-                      : "text-gray-600 hover:text-gray-800 hover:bg-white/60",
-                  ].join(" ")}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
+      <CghsPageHeader
+        current="rates"
+        title="CGHS package rates"
+        description={
+          effectiveLabel
+            ? "Rate list effective " + effectiveLabel
+            : "Compare package rates and build an estimate."
+        }
+      />
+      <section
+        id="cghs-rate-filters"
+        aria-label="Rate filters"
+        className="grid gap-2 rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-sm sm:grid-cols-[minmax(0,1fr)_19rem] sm:items-start"
+      >
+        <form
+          role="search"
+          aria-label="Search CGHS procedures"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setFilters((current) =>
+              current.query === wantedQuery && current.page === 1
+                ? current
+                : { query: wantedQuery, page: 1 },
+            );
+          }}
+        >
+          <CghsSearch
+            compact
+            id="cghs-rate-search"
+            label="Search procedures"
+            value={q}
+            onChange={setQ}
+            placeholder="Search by procedure, code or specialty"
+            hint={
+              q.trim().length === 1
+                ? "Enter at least 2 characters to search."
+                : undefined
+            }
+          />
+        </form>
+        <div className="grid grid-cols-2 gap-2">
+          <CghsSelect
+            id="cghs-tier"
+            label="City tier"
+            value={tier}
+            onChange={setTier}
+            options={TIERS}
+          />
+          <CghsSelect
+            id="cghs-entitlement"
+            label="Ward entitlement"
+            value={entitlement}
+            onChange={setEntitlement}
+            options={[...WARDS, { value: "ALL", label: "Compare all" }]}
+          />
         </div>
-
-        {/* Ward chips + More */}
-        <div className="mt-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {WARD_CHIPS.map((w) => {
-              const on = selectedWards.includes(w.value);
-
-              return (
-                <button
-                  key={w.value}
-                  type="button"
-                  className={`${chipBase} ${on ? chipOn : chipOff}`}
-                  aria-pressed={on}
-                  onClick={() => {
-                    setSelectedWards((prev) => {
-                      const isOn = prev.includes(w.value);
-                      let next = isOn
-                        ? prev.filter((x) => x !== w.value)
-                        : [...prev, w.value];
-
-                      // If user unselects everything, revert to your two defaults
-                      if (next.length === 0) return ["PRIVATE", "SEMI_PRIVATE"];
-
-                      // Optional: if user removes BOTH defaults, snap back to both defaults.
-                      // (This keeps your UI focused on what most people need.)
-                      const hasPrivate = next.includes("PRIVATE");
-                      const hasSemi = next.includes("SEMI_PRIVATE");
-                      if (!hasPrivate && !hasSemi)
-                        return ["PRIVATE", "SEMI_PRIVATE"];
-
-                      return next;
-                    });
-                  }}
-                >
-                  {w.label}
-                  {on ? <span className="ml-1">✓</span> : null}
-                </button>
-              );
-            })}
-          </div>
+      </section>
+      <div className="my-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2
+            ref={resultsRef}
+            tabIndex={-1}
+            className="scroll-mt-3 text-xs sm:text-sm font-semibold text-slate-950"
+          >
+            {labelFor(TIERS, tier)} ·{" "}
+            {entitlement === "ALL" ? "All wards" : labelFor(WARDS, entitlement)}
+          </h2>
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-0.5 text-xs text-slate-500"
+          >
+            {listError
+              ? ""
+              : busy
+                ? "Updating…"
+                : total
+                  ? (filters.page - 1) * limit +
+                    1 +
+                    "–" +
+                    Math.min(filters.page * limit, total) +
+                    " of " +
+                    total
+                  : "0 procedures"}
+          </p>
         </div>
-
-        <div className="ml-auto text-xs text-gray-500 whitespace-nowrap text-right mr-2">
-          {pageInfo}
-        </div>
-        {/* Search */}
-        <div className="mt-3">
-          <div className="relative">
-            {/* Search icon */}
-            <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-400">
-              🔍
-            </div>
-
-            <input
-              type="text"
-              placeholder="Search procedure name or CGHS code"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              className="
-        w-full
-        rounded-xl
-        border border-gray-300
-        bg-white
-        pl-10 pr-10 py-2.5
-        text-sm md:text-base
-        shadow-sm
-        focus:outline-none
-        focus:ring-2 focus:ring-blue-600/40
-        focus:border-blue-600
-        transition
-      "
-            />
-
-            {/* Clear button */}
-            {q && (
-              <button
-                onClick={() => setQ("")}
-                className="
-          absolute right-3 top-1/2 -translate-y-1/2
-          text-gray-400 hover:text-gray-700
-          transition
-        "
-                title="Clear search"
-              >
-                <MdCancel size={20} />
-              </button>
-            )}
-          </div>
-          {/* Helper text
-          <div className="mt-1 text-[11px] text-gray-500 px-1">
-            Example: <span className="font-medium">MRI Brain</span>,{" "}
-            <span className="font-medium">CGHS Code 1234</span>
-          </div> */}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setGuidelinesOpen(true)}
+            aria-label="Guidelines"
+            title="CGHS guidelines"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-indigo-700"
+          >
+            <FiInfo aria-hidden="true" size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setEstimateOpen(true)}
+            aria-label="Open cost estimate"
+            className="inline-flex min-h-8 min-w-0 max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-2.5 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50"
+          >
+            <FiClipboard aria-hidden="true" />
+            Estimate
+            <span className="min-w-5 rounded-full bg-indigo-700 px-1.5 text-center text-xs leading-5 text-white">
+              {estimateQuantity(estimateItems)}
+            </span>
+          </button>
         </div>
       </div>
-
-      {/* Active dataset meta */}
-      <div className="hidden mt-4 bg-white border border-gray-200 rounded-md px-4 py-3 shadow-sm">
-        <div className="text-sm text-gray-700">
-          <span className="font-semibold">Dataset:</span>{" "}
-          {activeRateSet?.title || "ACTIVE RateSet"}
-          {activeRateSet?.effectiveFrom ? (
-            <span className="text-gray-500">
-              {" "}
-              • Effective:{" "}
-              {new Date(activeRateSet.effectiveFrom).toLocaleDateString(
-                "en-IN",
-              )}
-            </span>
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+      {listError ? (
+        <CghsNotice
+          title="Rates are unavailable"
+          onRetry={() => setReload((value) => value + 1)}
+        >
+          {listError}
+        </CghsNotice>
+      ) : busy ? (
+        <CghsLoading message="Loading procedures…" />
+      ) : !items.length ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center">
+          <h3 className="font-semibold text-slate-950">No procedures found</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Try a shorter name, another specialty or the CGHS code.
+          </p>
+          {q ? (
+            <button
+              type="button"
+              onClick={() => setQ("")}
+              className="mt-3 min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-indigo-700"
+            >
+              Clear procedure search
+            </button>
           ) : null}
         </div>
-        <div className="text-xs text-gray-500 mt-1">
-          Showing rates for <b>{tier.replace("_", " ")}</b> • Wards:{" "}
-          <b>{selectedWards.map((w) => w.replace("_", "-")).join(", ")}</b>
-        </div>
-      </div>
-
-      {/* Pagination
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center flex-wrap gap-2 mt-6 text-sm md:text-base">
-          <button
-            disabled={page === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="p-2 rounded-full border text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label="Previous page"
-          >
-            <MdNavigateBefore size={20} />
-          </button>
-
-          <span className="px-3 py-1 rounded-full border bg-white text-gray-700">
-            Page {page} / {totalPages}
-          </span>
-
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="p-2 rounded-full border text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label="Next page"
-          >
-            <MdNavigateNext size={20} />
-          </button>
-        </div>
-      )} */}
-
-      {/* Results */}
-      <div className="mt-4 space-y-3">
-        {loadingRows && (
-          <div className="text-center text-xs text-blue-600 py-1">
-            Updating results…
-          </div>
-        )}
-
-        {items.length === 0 && !loadingRows ? (
-          <div className="py-8 text-center text-gray-500">No results.</div>
-        ) : (
-          items.map((it) => {
-            const proc = detailsMap[it.cghsCode];
-
-            // Visible ward columns: Private always + optional selected
-
-            const get = (facility, ward) =>
-              getRateCell(proc, tier, facility, ward);
-
-            return (
-              <div
-                key={it.cghsCode}
-                className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden"
+      ) : (
+        <>
+          {failedDetails ? (
+            <div className="mb-2 lg:mb-0">
+              <CghsNotice
+                title={
+                  changedRateSet
+                    ? "The rate list has changed"
+                    : "Some rates could not be loaded"
+                }
+                onRetry={() =>
+                  changedRateSet
+                    ? setReload((value) => value + 1)
+                    : setDetailRetry((value) => value + 1)
+                }
               >
-                <div className="py-4 px-2">
-                  {/* title */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-blue-900 font-semibold text-sm md:text-base break-words">
-                        🧪 {it.name}
-                      </div>
-                      <div className="mt-1 text-xs text-blue-700">
-                        #️⃣ {it.cghsCode}
-                        {it.speciality ? (
-                          <span className="text-gray-500">
-                            {" "}
-                            • 🏷️ {it.speciality}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
+                {changedRateSet
+                  ? "Refresh the results to use the current rate list."
+                  : "Loaded rates are still available. Try again to load the missing rates."}
+              </CghsNotice>
+            </div>
+          ) : null}
+          {entitlement !== "ALL" ? (
+            <div
+              aria-hidden="true"
+              className="mb-2 hidden grid-cols-[minmax(14rem,1.6fr)_repeat(3,minmax(0,1fr))] gap-3 rounded-lg bg-slate-100/80 px-4 py-2 text-[11px] font-semibold text-slate-500 lg:grid"
+            >
+              <span>Procedure</span>
+              {FACILITIES.map((f) => (
+                <span key={f.value} className="pr-[6.5rem] text-right">
+                  {f.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <div
+            className={
+              entitlement !== "ALL"
+                ? "space-y-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 lg:block lg:space-y-2"
+                : "space-y-2"
+            }
+          >
+            {items.map((item) => {
+              const detail =
+                  details[item.cghsCode]?.rateSetId === rateSetId
+                    ? details[item.cghsCode]
+                    : undefined,
+                procedure = detail?.procedure;
+              return (
+                <article
+                  key={item.cghsCode}
+                  className={
+                    "min-w-0 rounded-xl border border-slate-200/90 bg-white p-3 shadow-sm transition-shadow motion-reduce:transition-none hover:shadow-md sm:p-4 " +
+                    (entitlement !== "ALL"
+                      ? "lg:grid lg:grid-cols-[minmax(14rem,1.6fr)_repeat(3,minmax(0,1fr))] lg:items-center lg:gap-3"
+                      : "")
+                  }
+                >
+                  <div className="mb-1">
+                    <p className="mb-1 text-[10px] font-semibold leading-4 tracking-wide text-indigo-600">
+                      {item.cghsCode}
+                      {item.speciality ? (
+                        <span className="font-normal tracking-normal text-slate-400">
+                          {" "}
+                          · {item.speciality}
+                        </span>
+                      ) : null}
+                    </p>
+                    <h3 className="text-[13px] font-semibold leading-[18px] sm:text-sm sm:leading-5 text-slate-950">
+                      {item.name}
+                    </h3>
                   </div>
-
-                  {/* Grouped Rates: rows = facility, cols = wards */}
-                  <div className="mt-3 border border-gray-200 rounded-lg overflow-hidden">
-                    {/* Header row */}
+                  {detail?.status === "error" ? (
+                    <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 lg:col-span-3">
+                      Rates are unavailable for this procedure. Use Try again
+                      above.
+                    </p>
+                  ) : !procedure ? (
+                    <div className="lg:col-span-3">
+                      <CghsLoading message="Loading procedure rates…" />
+                    </div>
+                  ) : (
                     <div
-                      className="grid bg-gray-50 text-[12px] md:text-base text-gray-600"
-                      style={{
-                        gridTemplateColumns: `90px repeat(${visibleWards.length}, minmax(0, 1fr))`,
-                      }}
+                      className={
+                        "divide-y divide-slate-100 " +
+                        (visibleWards.length === 1
+                          ? "lg:contents lg:divide-y-0"
+                          : "")
+                      }
                     >
-                      <div className="px-2 py-2 font-semibold">Rate</div>
-                      {visibleWards.map((w) => (
-                        <div key={w} className="px-2 py-2 text-center">
-                          {WARD_LABEL[w]}
+                      {FACILITIES.map((facility) => (
+                        <div
+                          key={facility.value}
+                          className={
+                            "cghs-rate-row " +
+                            (visibleWards.length > 1
+                              ? "py-2 md:grid md:grid-cols-[7rem_minmax(0,1fr)] md:items-start md:gap-2"
+                              : "lg:min-w-0 lg:border-l lg:border-slate-100 lg:pl-3")
+                          }
+                        >
+                          <h4
+                            className={
+                              (visibleWards.length > 1
+                                ? "mb-1 block"
+                                : "hidden") +
+                              " text-[11px] font-medium leading-4 text-slate-600"
+                            }
+                          >
+                            {facility.label}
+                          </h4>
+                          <div
+                            className={
+                              "grid gap-1.5 " +
+                              (visibleWards.length > 1 ? "sm:grid-cols-3" : "")
+                            }
+                            data-ward-count={visibleWards.length}
+                          >
+                            {visibleWards.map((ward) => {
+                              const cell =
+                                  procedure.rates?.[tier]?.[facility.value]?.[
+                                    ward.value
+                                  ],
+                                id = [
+                                  rateSetId,
+                                  item.cghsCode,
+                                  tier,
+                                  facility.value,
+                                  ward.value,
+                                ].join(":"),
+                                entry = estimateItems.find(
+                                  (item) => item.id === id,
+                                ),
+                                context = estimateLabel({
+                                  cghsCode: item.cghsCode,
+                                  tier,
+                                  facility: facility.value,
+                                  ward: ward.value,
+                                });
+                              return (
+                                <CghsRateChoice
+                                  key={ward.value}
+                                  available={hasRate(cell)}
+                                  selected={Boolean(entry)}
+                                  text={formatRate(cell)}
+                                  context={context}
+                                  wardLabel={ward.label}
+                                  facilityLabel={facility.label}
+                                  showWard={visibleWards.length > 1}
+                                  quantity={entry ? quantityOf(entry) : 1}
+                                  onToggle={() =>
+                                    toggleRate(
+                                      procedure,
+                                      facility.value,
+                                      ward.value,
+                                      cell,
+                                    )
+                                  }
+                                  onQuantityChange={(value) =>
+                                    changeQuantity(id, value)
+                                  }
+                                />
+                              );
+                            })}
+                          </div>
                         </div>
                       ))}
                     </div>
-
-                    {/* Facility rows */}
-                    {FACILITY_ROWS.map((row) => (
-                      <div
-                        key={row.key}
-                        className="grid border-t border-gray-200"
-                        style={{
-                          gridTemplateColumns: `90px repeat(${visibleWards.length}, minmax(0, 1fr))`,
-                        }}
-                      >
-                        <div className="px-2 py-2 text-[12px] md:text-base text-gray-600 bg-white">
-                          {row.label}
-                        </div>
-
-                        {visibleWards.map((w) => {
-                          const cell = get(row.key, w);
-
-                          const estimateId = [
-                            it.cghsCode,
-                            tier,
-                            row.key,
-                            w,
-                          ].join("-");
-
-                          const alreadyAdded = estimateItems.some(
-                            (item) => item.id === estimateId,
-                          );
-
-                          const hasRate =
-                            cell &&
-                            ((cell.amount !== null &&
-                              cell.amount !== undefined) ||
-                              String(cell.raw || "").trim());
-
-                          return (
-                            <div
-                              key={w}
-                              role={hasRate ? "button" : undefined}
-                              tabIndex={hasRate ? 0 : undefined}
-                              onClick={() => {
-                                if (!hasRate || alreadyAdded) return;
-
-                                addToEstimate({
-                                  procedure: proc,
-                                  facility: row.key,
-                                  ward: w,
-                                  cell,
-                                });
-                              }}
-                              onKeyDown={(e) => {
-                                if (
-                                  hasRate &&
-                                  !alreadyAdded &&
-                                  (e.key === "Enter" || e.key === " ")
-                                ) {
-                                  e.preventDefault();
-
-                                  addToEstimate({
-                                    procedure: proc,
-                                    facility: row.key,
-                                    ward: w,
-                                    cell,
-                                  });
-                                }
-                              }}
-                              className={`
-        group relative px-2 py-2 text-center bg-white
-        ${hasRate ? "cursor-pointer" : ""}
-        ${alreadyAdded ? "bg-green-50/40" : ""}
-      `}
-                            >
-                              <div
-                                className={`
-          text-[12px] md:text-base
-          ${alreadyAdded ? "text-green-700" : "text-gray-900"}
-        `}
-                              >
-                                {formatCell(cell)}
-                              </div>
-
-                              {/* Mobile: only show a tiny confirmation after adding */}
-                              {alreadyAdded && (
-                                <div className="mt-1 text-[10px] font-medium text-green-600 md:hidden">
-                                  ✓ Added
-                                </div>
-                              )}
-
-                              {/* Desktop: contextual action appears only on hover */}
-                              {hasRate && !alreadyAdded && (
-                                <div
-                                  className="
-      hidden md:block
-      mt-1
-      text-[11px] font-medium text-blue-600
-      opacity-0
-      group-hover:opacity-100
-      transition-opacity
-    "
-                                >
-                                  + Add to estimate
-                                </div>
-                              )}
-
-                              {/* Desktop added state */}
-                              {alreadyAdded && (
-                                <div
-                                  className="
-            hidden md:flex
-            absolute inset-0
-            items-center justify-center
-            rounded-md
-            bg-green-50/95
-            text-xs font-semibold text-green-700
-            opacity-0
-            group-hover:opacity-100
-            transition-opacity
-          "
-                                >
-                                  ✓ Added
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
-
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          <CghsPagination
+            page={filters.page}
+            totalPages={totalPages}
+            disabled={busy}
+            label="Procedure results pages"
+            onChange={(page) => {
+              setFilters((current) => ({ ...current, page }));
+              scrollToResults(resultsRef);
+            }}
+          />
+          <a
+            href="#cghs-rate-filters"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 underline underline-offset-4"
+          >
+            Back to filters
+          </a>
+        </>
+      )}
       {/* Tier-wise CGHS Cities */}
-      <div className="mt-10 border-t border-gray-200 pt-6">
+      <div className="mt-4 border-t border-gray-200 pt-3">
         <details className="group bg-gray-50 rounded-xl shadow-sm">
           <summary className="flex items-center justify-between cursor-pointer px-4 py-3 text-sm md:text-base font-semibold text-blue-800">
             <span>📍 CGHS Cities (Tier-wise)</span>
-            <span className="text-gray-400 group-open:rotate-180 transition-transform">
+            <span className="text-gray-400 group-open:rotate-180 transition-transform motion-reduce:transition-none">
               ▲
             </span>
           </summary>
@@ -931,127 +819,40 @@ const CghsRatesPublic = () => {
           City classification as per CGHS guidelines for rate applicability.  
         </p> */}
       </div>
-      <div className="mx-auto mt-3 flex flex-wrap items-center justify-center gap-3 w-full">
-        {/* Guidelines button */}
-        <button
-          onClick={() => setGuidelinesOpen(true)}
-          className="
-      inline-flex items-center gap-2
-      px-5 py-2.5
-      rounded-lg
-      border border-blue-200
-      bg-blue-50
-      text-sm font-medium text-blue-800
-      hover:bg-blue-100 hover:border-blue-300
-      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1
-      shadow-sm
-    "
-        >
-          <FiInfo className="text-base" />
-          <span>CGHS General Guidelines</span>
-        </button>
-
-        {/* Share button */}
-        <button
-          onClick={async () => {
-            const url = window.location.href;
-            const title = "CGHS Rates & Guidelines";
-            const text =
-              "Check CGHS package rates, ward entitlement rules and billing guidelines.";
-
-            try {
-              if (navigator.share) {
-                await navigator.share({ title, text, url });
-              } else {
-                await navigator.clipboard.writeText(url);
-                alert("Link copied to clipboard");
-              }
-            } catch (err) {
-              console.error("Share failed", err);
-            }
-          }}
-          className="
-      inline-flex items-center justify-center
-      w-11 h-11
-      rounded-full
-      border border-gray-300
-      bg-white
-      text-gray-600
-      hover:bg-gray-50 hover:text-blue-700
-      focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1
-      shadow-sm
-    "
-          title="Share this page"
-          aria-label="Share CGHS rates page"
-        >
-          <FiShare2 className="text-lg" />
-        </button>
-      </div>
 
       <CghsGuidelinesModal
         open={guidelinesOpen}
         onClose={() => setGuidelinesOpen(false)}
       />
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center flex-wrap gap-2 mt-6 text-sm md:text-base">
-          <button
-            disabled={page === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="p-2 rounded-full border text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label="Previous page"
-          >
-            <MdNavigateBefore size={20} />
-          </button>
-
-          <span className="px-3 py-1 rounded-full border bg-white text-gray-700">
-            Page {page} / {totalPages}
-          </span>
-
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="p-2 rounded-full border text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label="Next page"
-          >
-            <MdNavigateNext size={20} />
-          </button>
-        </div>
-      )}
-
       <CghsCostEstimate
+        open={estimateOpen}
+        onOpen={() => setEstimateOpen(true)}
+        onClose={() => setEstimateOpen(false)}
+        onQuantityChange={changeQuantity}
         items={estimateItems}
-        onRemove={removeFromEstimate}
-        onClear={clearEstimate}
+        onRemove={(id) =>
+          setEstimateItems((current) =>
+            current.filter((item) => item.id !== id),
+          )
+        }
+        onClear={() => setEstimateItems([])}
       />
-
-      <PageFeedback pageSlug="/cghs-rates" />
-
-      <div className="bg-indigo-50 rounded-lg p-6 my-8 flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm">
-        <div className="text-center md:text-left">
-          <h3 className="text-lg md:text-xl font-semibold text-indigo-700">
-            Looking for CGHS Hospitals and Labs?
-          </h3>
-          <p className="text-gray-600 text-sm md:text-base mt-1">
-            Find empanelled hospitals, diagnostic centers, and labs city-wise.
-          </p>
+      <div className="mt-4 border-t border-slate-200 pt-3">
+        <div className="mb-2 flex items-center gap-2">
+          <CghsShareButton
+            title="CGHS package rates"
+            text="Look up CGHS package rates and guidelines on Undersigned."
+            url={window.location.href}
+            label="Share CGHS rates"
+          />
+          <span className="text-xs text-slate-500">Share this rate list</span>
         </div>
-
-        <Link
-          to="/pages/public/cghs-units"
-          className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2 rounded-full transition"
-        >
-          Explore CGHS Units
-        </Link>
+        <PageFeedback pageSlug="/cghs-rates" />
+        <p className="mt-3 text-xs leading-5 text-slate-500">
+          Rates are subject to change. Verify the applicable rates and package
+          conditions at the time of billing.
+        </p>
       </div>
-
-      <p className="text-xs text-gray-400 my-12 text-center px-4">
-        <strong>Disclaimer:</strong> Rates are subject to change; please verify
-        at the time of billing.
-      </p>
-    </div>
+    </main>
   );
-};
-
-export default CghsRatesPublic;
+}

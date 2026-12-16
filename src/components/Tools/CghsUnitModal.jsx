@@ -1,257 +1,241 @@
 import PropTypes from "prop-types";
-import { AiFillStar, AiOutlineStar } from "react-icons/ai";
-import {
-  //   FaPhone,
-  FaMapMarkerAlt,
-  FaEnvelope,
-  FaGlobe,
-  FaShieldAlt,
-  FaNotesMedical,
-} from "react-icons/fa";
-
-const CghsUnitModal = ({ isOpen, unit, onClose }) => {
-  if (!isOpen || !unit) return null;
-
-  const {
-    name,
-    accreditation,
-    address,
-    contact,
-    empanelledFor,
-    cghsCode,
-    validity,
-    status,
-    notes,
-    googleData,
-  } = unit;
-
-  const formatAddress = [
-    address?.line1,
-    address?.line2,
-    address?.city,
-    address?.state,
-    address?.pincode,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  const renderStars = (rating) => {
-    const stars = [];
-    const fullStars = Math.floor(rating);
-    const emptyStars = 5 - fullStars;
-
-    for (let i = 0; i < fullStars; i++)
-      stars.push(<AiFillStar key={`full-${i}`} className="text-yellow-500" />);
-    for (let i = 0; i < emptyStars; i++)
-      stars.push(
-        <AiOutlineStar key={`empty-${i}`} className="text-gray-300" />
-      );
-    return stars;
-  };
-
+import { FiPhone, FiMail, FiExternalLink, FiMapPin } from "react-icons/fi";
+import CghsDialog from "./cghs/CghsDialog";
+import { safeWebUrl, mapUrl, unitAddress } from "./cghs/cghsUtils";
+function dateLabel(value) {
+  const date = new Date(value);
+  return value && Number.isFinite(+date)
+    ? date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "Not listed";
+}
+function Phone({ value, source }) {
+  const text = String(value || ""),
+    link =
+      /^[+()\d\s.-]+$/.test(text) &&
+      text.replace(/\D/g, "").length >= 7 &&
+      text.replace(/\D/g, "").length <= 15
+        ? "tel:" + text.replace(/[^+\d]/g, "")
+        : null;
   return (
-    <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-start justify-center pt-10 px-4">
-      <div className="bg-white rounded-lg shadow-lg w-full max-w-2xl p-6 overflow-y-auto max-h-[90vh] relative">
-        <button
-          className="absolute top-3 right-4 text-gray-500 hover:text-red-600 text-xl"
-          onClick={onClose}
+    <p className="rounded-lg bg-slate-50 px-2.5 py-1 text-[13px]">
+      <span className="block text-xs text-slate-500">{source}</span>
+      {link ? (
+        <a
+          href={link}
+          className="inline-flex min-h-11 items-center gap-2 font-semibold text-indigo-700"
         >
-          &times;
-        </button>
-
-        <h2 className="text-xl md:text-2xl font-semibold mb-4 text-gray-800 flex items-center gap-2">
-          🏥 {name}
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-700">
-          {/* Address */}
-          {formatAddress && (
-            <div className="flex items-start gap-2">
-              <FaMapMarkerAlt className="text-red-500 mt-1" />
-              <span>{formatAddress}</span>
-            </div>
-          )}
-
-          {/* Accreditation */}
-          {accreditation && (
-            <div className="flex items-start gap-2">
-              <FaShieldAlt className="text-blue-500 mt-1" />
-              <span>
-                <strong>Accreditation:</strong> {accreditation}
-              </span>
-            </div>
-          )}
-
-          {/* CGHS Code */}
-          {cghsCode && (
-            <div className="flex items-start gap-2">
-              <span className="text-indigo-500 font-bold">🆔</span>
-              <span>
-                <strong>CGHS Code:</strong> {cghsCode}
-              </span>
-            </div>
-          )}
-
-          {/* Status */}
-          {status && (
-            <div className="flex items-start gap-2">
-              <span className="text-gray-600 font-bold">📌</span>
-              <span>
-                <strong>Status:</strong> {status}
-              </span>
-            </div>
-          )}
-
-          {/* Validity */}
-          {(validity?.from || validity?.to) && (
-            <div className="flex items-start gap-2">
-              <span className="text-green-600 font-bold">📅</span>
-              <span>
-                <strong>Validity:</strong>{" "}
-                {validity.from
-                  ? new Date(validity.from).toLocaleDateString()
-                  : "—"}{" "}
-                to{" "}
-                {validity.to ? new Date(validity.to).toLocaleDateString() : "—"}
-              </span>
-            </div>
-          )}
-
-          {/* Contact Phone Numbers */}
-          {(contact?.phone || googleData?.formattedPhoneNumber) && (
-            <div className="md:col-span-2">
-              <p className="flex items-center gap-2 font-semibold">
-                {/* <FaPhone className="text-green-500" /> Contact Numbers: */}
-                📞 Contact Details
-              </p>
-              <ul className="ml-6 list-disc mt-1">
-                {contact.phone && <li>☎️ Provided by CGHS: {contact.phone}</li>}
-                {googleData?.formattedPhoneNumber && (
-                  <li>
-                    📍 Listed on Google: {googleData.formattedPhoneNumber}
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
-
-          {/* Email */}
-          {contact?.email && (
-            <div className="flex items-start gap-2">
-              <FaEnvelope className="text-orange-500 mt-1" />
-              <span>{contact.email}</span>
-            </div>
-          )}
-
-          {/* Website */}
-          {(contact?.website || googleData?.website) && (
-            <div className="flex items-start gap-2">
-              <FaGlobe className="text-purple-500 mt-1" />
-              <span>
-                <strong>Website:</strong>{" "}
-                <a
-                  href={contact?.website || googleData?.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline"
-                >
-                  Visit
-                </a>
-              </span>
-            </div>
-          )}
-
-          {/* Google Rating */}
-          {googleData?.rating && (
-            <div className="md:col-span-2 mt-2">
-              <p className="flex items-center gap-2">
-                ⭐ Google Rating:
-                {renderStars(googleData.rating)}
-                <span className="ml-2 text-sm text-gray-600">
-                  {googleData.rating} ({googleData.userRatingsTotal || 0}{" "}
-                  reviews)
-                </span>
-              </p>
-            </div>
-          )}
-
-          {/* Empanelled For */}
-          {empanelledFor?.length > 0 && (
-            <div className="md:col-span-2 mt-2">
-              <p className="flex items-center gap-2 font-semibold">
-                <FaNotesMedical className="text-teal-500" /> Empanelled For:
-              </p>
-              <ul className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2">
-                {empanelledFor.map((item, i) => (
-                  <li
-                    key={i}
-                    className="px-4 py-2 bg-indigo-50 text-indigo-800 rounded-lg text-xs md:text-sm shadow-sm flex items-center justify-center"
-                  >
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Opening Hours */}
-          {googleData?.openingHours?.length > 0 && (
-            <div className="md:col-span-2 mt-4">
-              <p className="font-semibold text-sm mb-2">🕒 Opening Hours</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs md:text-sm">
-                {googleData.openingHours.map((line, i) => {
-                  const [day, ...rest] = line.split(":");
-                  const time = rest.join(":").trim();
-
-                  return (
-                    <div
-                      key={i}
-                      className="flex justify-between items-center bg-gray-100 rounded px-4 py-2 shadow-sm"
-                    >
-                      <span className="font-medium text-gray-700">{day}</span>
-                      <span className="text-gray-600 text-xs md:text-sm">
-                        {time}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Notes */}
-          {notes && (
-            <div className="md:col-span-2 mt-4">
-              <p className="font-semibold text-lg mb-2">📝 Notes</p>
-              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded shadow-sm text-gray-800 text-sm leading-relaxed">
-                {notes ? (
-                  notes
-                ) : (
-                  <span className="italic text-gray-500">
-                    No notes available.
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="mt-8 flex justify-center">
+          <FiPhone aria-hidden="true" />
+          {text}
+        </a>
+      ) : (
+        <span className="block py-2">{text}</span>
+      )}
+    </p>
+  );
+}
+Phone.propTypes = {
+  value: PropTypes.string,
+  source: PropTypes.string.isRequired,
+};
+export default function CghsUnitModal({ isOpen, unit, onClose }) {
+  if (!unit) return null;
+  const website =
+      safeWebUrl(unit.contact?.website) || safeWebUrl(unit.googleData?.website),
+    url = mapUrl(unit),
+    address = unitAddress(unit),
+    google = unit.googleData || {},
+    contact = unit.contact || {};
+  const rating = Number(google.rating),
+    hasRating =
+      google.rating != null &&
+      Number.isFinite(rating) &&
+      rating >= 0 &&
+      rating <= 5;
+  return (
+    <CghsDialog
+      open={isOpen}
+      title={unit.name}
+      description={[
+        unit.type,
+        unit.accreditation && unit.accreditation !== "Unknown"
+          ? unit.accreditation
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      onClose={onClose}
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {url ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white"
+            >
+              <FiMapPin aria-hidden="true" />
+              Get directions
+            </a>
+          ) : null}
           <button
+            type="button"
             onClick={onClose}
-            className="px-6 py-2 bg-indigo-700 text-white rounded hover:bg-gray-800 transition"
+            className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold"
           >
             Close
           </button>
         </div>
+      }
+    >
+      <div className="space-y-4 text-[13px] leading-5 text-slate-700">
+        {address ? (
+          <section className="flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+            <FiMapPin
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-indigo-600"
+            />
+            <div>
+              <h3 className="text-xs font-semibold text-indigo-950">Address</h3>
+              <p className="mt-1">{address}</p>
+            </div>
+          </section>
+        ) : null}
+        {contact.phone ||
+        google.formattedPhoneNumber ||
+        contact.email ||
+        website ? (
+          <section className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-2">
+            <h3 className="text-xs font-semibold text-slate-950 sm:col-span-2">
+              Contact details
+            </h3>
+            {contact.phone ? (
+              <Phone value={contact.phone} source="CGHS listing" />
+            ) : null}
+            {google.formattedPhoneNumber ? (
+              <Phone
+                value={google.formattedPhoneNumber}
+                source="Google listing"
+              />
+            ) : null}
+            {contact.email ? (
+              <p>
+                {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email) ? (
+                  <a
+                    href={"mailto:" + encodeURIComponent(contact.email)}
+                    className="inline-flex min-h-11 max-w-full items-center gap-2 text-indigo-700"
+                  >
+                    <FiMail className="shrink-0" aria-hidden="true" />
+                    <span>{contact.email}</span>
+                  </a>
+                ) : (
+                  contact.email
+                )}
+              </p>
+            ) : null}
+            {website ? (
+              <a
+                href={website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 font-semibold text-indigo-700"
+              >
+                Visit website
+                <FiExternalLink aria-hidden="true" />
+              </a>
+            ) : null}
+          </section>
+        ) : null}
+        {unit.status ||
+        unit.cghsCode ||
+        unit.validity?.from ||
+        unit.validity?.to ? (
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            {unit.cghsCode ? (
+              <div>
+                <dt className="text-xs text-slate-500">CGHS code</dt>
+                <dd className="font-semibold">{unit.cghsCode}</dd>
+              </div>
+            ) : null}
+            {unit.status ? (
+              <div>
+                <dt className="text-xs text-slate-500">Listed status</dt>
+                <dd className="font-semibold">{unit.status}</dd>
+              </div>
+            ) : null}
+            {unit.validity?.from || unit.validity?.to ? (
+              <div className="col-span-2">
+                <dt className="text-xs text-slate-500">Listed validity</dt>
+                <dd>
+                  {dateLabel(unit.validity.from)} to{" "}
+                  {dateLabel(unit.validity.to)}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+        {unit.empanelledFor?.length ? (
+          <section>
+            <h3 className="mb-2 text-xs font-semibold text-slate-950">
+              Empanelled specialties
+            </h3>
+            <ul className="flex flex-wrap gap-1.5">
+              {unit.empanelledFor.map((item, index) => (
+                <li
+                  key={index}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {hasRating ? (
+          <section>
+            <h3 className="font-semibold text-slate-950">Google listing</h3>
+            <p className="mt-1">
+              {rating} / 5
+              {google.userRatingsTotal != null
+                ? " · " + google.userRatingsTotal + " reviews"
+                : ""}
+            </p>
+          </section>
+        ) : null}
+        {google.openingHours?.length ? (
+          <section>
+            <h3 className="mb-2 text-xs font-semibold text-slate-950">
+              Listed opening hours
+            </h3>
+            <ul className="grid gap-1.5 sm:grid-cols-2">
+              {google.openingHours.map((line, index) => (
+                <li
+                  className="rounded-lg bg-slate-50 px-2.5 py-2 text-xs"
+                  key={index}
+                >
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {unit.notes ? (
+          <section>
+            <h3 className="font-semibold text-slate-950">Notes</h3>
+            <p className="mt-2 whitespace-pre-wrap rounded-xl bg-amber-50 p-3">
+              {unit.notes}
+            </p>
+          </section>
+        ) : null}
       </div>
-    </div>
+    </CghsDialog>
   );
-};
-
+}
 CghsUnitModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   unit: PropTypes.object,
   onClose: PropTypes.func.isRequired,
 };
-
-export default CghsUnitModal;

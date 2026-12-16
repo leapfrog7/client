@@ -1,3 +1,4 @@
+import { pageFrame } from "../components/layout/pageFrame";
 import { SERVER_ORIGIN } from "../util/serverConfig.js";
 const BASE_URL = (SERVER_ORIGIN + "/api/v1/"); //This is the Server Base URL
 import { useState, useEffect } from "react";
@@ -86,7 +87,7 @@ const ShowWorkAllocation = () => {
   }));
 
   return (
-    <div className="max-w-3xl mx-auto py-6 px-6 bg-white shadow-lg rounded-lg">
+    <div className={pageFrame + " rounded-lg bg-white py-6 shadow-lg [overflow-wrap:anywhere]"}>
       <Helmet>
         <title>AoBR Complete - UnderSigned</title>
         <meta

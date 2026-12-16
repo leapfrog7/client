@@ -1,3 +1,4 @@
+import { pageFrame } from "../components/layout/pageFrame";
 import { SERVER_ORIGIN } from "../util/serverConfig.js";
 const BASE_URL = (SERVER_ORIGIN + "/api/v1");
 import { useState, useEffect } from "react";
@@ -69,7 +70,7 @@ const AdminPage = () => {
   };
 
   return (
-    <div className="container mx-auto p-4">
+    <div className={pageFrame + " py-4"}>
       <h1 className="text-3xl font-bold mb-6">Admin Page</h1>
       {error && <p className="text-red-600 text-center">{error}</p>}
       <div className="overflow-x-auto">

@@ -1,323 +1,205 @@
-import { useEffect, useMemo, useState } from "react";
-import { Helmet } from "react-helmet-async";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { FiChevronDown, FiMail, FiMessageCircle, FiSearch, FiX } from "react-icons/fi";
+import { HomeButton, HomeLink } from "../components/homepage/HomeControls";
+import { pageFrame } from "../components/layout/pageFrame";
+import { navigation } from "../components/navigation/primaryNavigation";
+import { action, DestinationLink, focus } from "../components/navigation/ui";
+import Seo from "../components/Seo";
+import faqTopics from "../data/faqContent";
 
-const FAQPage = () => {
-  const [openIndex, setOpenIndex] = useState(null);
-  const [query, setQuery] = useState("");
+const faqIds = new Set(faqTopics.flatMap(topic => topic.questions.map(question => question.id)));
+const supportLinks = navigation.find(group => group.id === "about")?.submenu.filter(
+  item => item.id === "email" || item.id === "whatsapp",
+) ?? [];
 
-  const faqs = useMemo(
-    () => [
-      {
-        question: "What is the purpose of this website?",
-        answer:
-          "UnderSigned helps LDCE aspirants prepare smarter not only through exam-oriented MCQs and progress tracking, but also through practical resources and productivity tools that support revision and day-to-day work efficiency.",
-      },
-      {
-        question: "What topics are covered in the quizzes?",
-        answer:
-          "We cover topics for both Paper I and Paper II as listed on the website. The quizzes are structured to cover essential topics comprehensively.",
-      },
-      {
-        question: "What is the Pricing Structure?",
-        answer:
-          "We currently offer a single subscription plan priced at ₹699/- till notification of LDCE 2026. This includes access to all topics under Paper I and Paper II, along with Previous Year Questions. New content and updates are available at no extra charge. Pricing may change without prior notice. The prices will be raised once notification is published.",
-      },
-      {
-        question: "What is the validity period of my account?",
-        answer:
-          "Your account remains valid through the LDCE 2026 examination. If you do not clear LDCE 2026, your subscription is automatically extended to cover LDCE 2027 at no additional cost.",
-      },
-      {
-        question: "When can I expect Discounts?",
-        answer:
-          "The subscription is already offered at a low rate of ₹699/- for now. Hence, further discounts are untenable. The prices are subject to change without any notice. ",
-      },
-      {
-        question: "Is there any discount for renewal of subscription?",
-        answer:
-          "Yes. We offer a 50% discount to previous subscribers if they renew within 3 months after expiry.",
-      },
-      {
-        question: "When should I buy this subscription?",
-        answer:
-          "If you’re eligible for the upcoming LDCE exam, subscribing early helps you practice more, track progress over time, and revise effectively.",
-      },
-      {
-        question: "How do I make a payment?",
-        answer:
-          "Currently, we accept payments via UPI. Make the payment and share a screenshot of the transaction on the provided WhatsApp number for activation.",
-      },
-      {
-        question: "How can I track my progress?",
-        answer:
-          "Your dashboard shows topic-wise progress and quiz attempts so you can identify weak areas and revise strategically.",
-      },
-      {
-        question: "Can I bookmark important questions?",
-        answer:
-          "Yes. You can bookmark questions topic-wise for quick revision later.",
-      },
-      {
-        question: "What quiz options are available?",
-        answer:
-          "You can attempt unattempted questions (to avoid repetition) or take randomized sets (e.g., 10 random questions from a topic).",
-      },
-      {
-        question: "Why is there sometimes a delay in loading questions?",
-        answer:
-          "Questions are fetched from a cloud database via server APIs. A slow connection or temporary server load can cause small delays.",
-      },
-      {
-        question: "How long does it take to activate my account after payment?",
-        answer:
-          "Activation is usually quick but may sometimes take longer depending on availability. You can always ping us on WhatsApp for a confirmation.",
-      },
-      {
-        question: "How will I know if my account is activated?",
-        answer:
-          "We confirm activation via WhatsApp. After activation, please log in again and you’ll have access to the paid modules.",
-      },
-      {
-        question: "What should I do if I have issues or need clarification?",
-        answer:
-          "Message us on WhatsApp. We’ll help you resolve issues quickly and ensure a smooth experience.",
-      },
-      {
-        question: "Can I get a refund if I decide to cancel my subscription?",
-        answer:
-          "Refunds are not offered after payment and activation. We encourage users to explore available free content first and subscribe if it fits their needs.",
-      },
-    ],
-    [],
+function HelpLinks() {
+  return (
+    <aside aria-labelledby="faq-help" className="min-w-0 rounded-xl bg-us27-brand/5 p-4 sm:p-5">
+      <h2 id="faq-help" className="text-base font-semibold text-us27-brand sm:text-lg">Need more help?</h2>
+      <p className="mt-1 max-w-prose text-sm leading-relaxed text-us27-muted sm:text-base">
+        Contact support for help with your account, payments or access.
+      </p>
+      <div className="mt-3 flex min-w-0 flex-col gap-2 min-[480px]:flex-row lg:flex-col">
+        {supportLinks.map(item => {
+          const Icon = item.id === "email" ? FiMail : FiMessageCircle;
+          return (
+            <DestinationLink
+              key={item.id}
+              item={item}
+              className={action + " border border-us27-line bg-white text-us27-brand no-underline hover:bg-slate-50 " + focus}
+            >
+              <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {item.label}
+            </DestinationLink>
+          );
+        })}
+      </div>
+    </aside>
   );
+}
 
-  const filteredFaqs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return faqs;
-    return faqs.filter(
-      ({ question, answer }) =>
-        question.toLowerCase().includes(q) || answer.toLowerCase().includes(q),
-    );
-  }, [faqs, query]);
+export default function FAQPage() {
+  const { hash } = useLocation();
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(() => new Set());
+  const searchInput = useRef(null);
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const groups = faqTopics.map(topic => ({
+    ...topic,
+    questions: topic.questions.filter(({ question, answer }) => {
+      const text = (question + " " + answer).toLowerCase();
+      return terms.every(term => text.includes(term));
+    }),
+  })).filter(topic => topic.questions.length);
+  const visible = groups.flatMap(topic => topic.questions.map(question => question.id));
 
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (hash.startsWith("#faq-")) {
-      const idx = parseInt(hash.replace("#faq-", ""), 10);
-      if (!Number.isNaN(idx)) setOpenIndex(idx);
-    }
-  }, []);
+  useLayoutEffect(() => {
+    const id = hash.slice(1);
+    if (!faqIds.has(id)) return;
+    setQuery("");
+    setExpanded(current => new Set(current).add(id));
 
-  const toggle = (index) => setOpenIndex(openIndex === index ? null : index);
-  const expandAll = () => setOpenIndex("ALL");
-  const collapseAll = () => setOpenIndex(null);
-  const isOpen = (index) => openIndex === "ALL" || openIndex === index;
+    const frame = window.requestAnimationFrame(() => {
+      const question = document.getElementById(id);
+      question?.scrollIntoView({ block: "start", behavior: "instant" });
+      question?.querySelector("button")?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
+
+  function toggle(id) {
+    setExpanded(current => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function setVisibleExpanded(open) {
+    setExpanded(current => {
+      const next = new Set(current);
+      for (const id of visible) {
+        if (open) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  function clearSearch() {
+    setQuery("");
+    searchInput.current?.focus();
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-blue-50">
-      <Helmet>
-        <title>FAQs | UnderSigned</title>
-        <meta
-          name="description"
-          content="FAQs for UnderSigned: registration, login, subscription/payment, accessing MCQs and tools, bookmarks, progress tracking, and common troubleshooting."
-        />
-        <link rel="canonical" href="https://undersigned.in/FAQs" />
-        <meta
-          name="robots"
-          content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1"
-        />
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="UnderSigned" />
-        <meta property="og:title" content="FAQs | UnderSigned" />
-        <meta
-          property="og:description"
-          content="Find answers about registration, subscription/payment, using MCQs & tools, bookmarks, progress tracking, and troubleshooting on UnderSigned."
-        />
-        <meta property="og:url" content="https://undersigned.in/FAQs" />
-        <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="FAQs | UnderSigned" />
-        <meta
-          name="twitter:description"
-          content="Answers about registration, subscription/payment, MCQs & tools, bookmarks, progress tracking, and troubleshooting on UnderSigned."
-        />
+    <section aria-labelledby="faq-heading" className={pageFrame + " py-6 text-us27-ink sm:py-10"}>
+      <Seo
+        title="FAQs"
+        description="Find answers about UnderSigned study, mock tests, subscriptions and government employee tools."
+        path="https://undersigned.in/FAQs"
+      />
+      <div className="min-w-0 border-b border-us27-line pb-5 sm:pb-6">
+        <h1 id="faq-heading" className="text-2xl font-bold tracking-tight text-us27-brand [overflow-wrap:anywhere] sm:text-4xl">
+          Frequently asked questions
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-us27-muted sm:text-base">
+          Find answers about study, mocks, subscriptions and workplace tools.
+        </p>
+      </div>
 
-        {/* If you later want, we can generate full FAQ schema JSON-LD dynamically */}
-        <script type="application/ld+json">{`
-          {
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "mainEntity": []
-          }
-        `}</script>
-      </Helmet>
-
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        {/* Hero */}
-        <header className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-          <div className="h-1.5 bg-gradient-to-r from-blue-800 via-indigo-700 to-cyan-600" />
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                  Frequently Asked Questions
-                </h1>
-                <p className="mt-1 text-sm sm:text-base text-slate-600">
-                  Quick answers about login, subscription, quizzes, tools, and
-                  troubleshooting.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={expandAll}
-                  className="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition"
-                >
-                  Expand all
+      <div className="mt-5 grid min-w-0 items-start gap-6 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:gap-8">
+        <div className="min-w-0 space-y-5">
+          <div role="search" aria-label="Frequently asked questions" className="min-w-0">
+            <label htmlFor="faq-search" className="block text-sm font-semibold text-us27-brand">Search FAQs</label>
+            <div className="mt-1.5 flex min-w-0 items-center rounded-lg border border-us27-line bg-white px-1 focus-within:border-us27-brand">
+              <FiSearch aria-hidden="true" className="mx-2 h-4 w-4 shrink-0 text-us27-muted" />
+              <input
+                ref={searchInput}
+                id="faq-search"
+                type="search"
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                placeholder="Topic or keyword"
+                className={"min-h-11 min-w-0 flex-1 rounded-md bg-transparent py-2 pr-2 text-base text-us27-ink placeholder:text-us27-muted [&::-webkit-search-cancel-button]:hidden " + focus}
+              />
+              {query && (
+                <button type="button" onClick={clearSearch} aria-label="Clear search"
+                  className={"grid h-11 w-11 shrink-0 place-items-center rounded-md text-us27-brand hover:bg-slate-100 " + focus}>
+                  <FiX aria-hidden="true" className="h-4 w-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={collapseAll}
-                  className="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition"
-                >
-                  Collapse
-                </button>
-              </div>
-            </div>
-
-            {/* Search */}
-            <div className="mt-5">
-              <label htmlFor="faq-search" className="sr-only">
-                Search FAQs
-              </label>
-              <div className="relative">
-                <input
-                  id="faq-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search (pricing, renewal, payment, bookmarks, PYQ)…"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-10 text-sm sm:text-base
-                             focus:outline-none focus:ring-2 focus:ring-cyan-300 focus:ring-offset-2"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                  ⌘
-                </span>
-              </div>
-
-              <div className="mt-2 text-xs text-slate-500">
-                Showing{" "}
-                <span className="font-semibold text-slate-700">
-                  {filteredFaqs.length}
-                </span>{" "}
-                of{" "}
-                <span className="font-semibold text-slate-700">
-                  {faqs.length}
-                </span>{" "}
-                questions
-              </div>
+              )}
             </div>
           </div>
-        </header>
 
-        {/* Results */}
-        <section className="mt-6">
-          {filteredFaqs.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-600">
-              <div className="text-lg font-semibold text-slate-900">
-                No results
+          {visible.length ? (
+            <>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <p className="text-sm text-us27-muted">
+                  {terms.length
+                    ? visible.length + (visible.length === 1 ? " matching question" : " matching questions")
+                    : visible.length + " questions"}
+                </p>
+                <div className="flex min-w-0 flex-wrap gap-2">
+                  <HomeButton variant="text" onClick={() => setVisibleExpanded(true)}>Expand all</HomeButton>
+                  <HomeButton variant="text" onClick={() => setVisibleExpanded(false)}>Collapse all</HomeButton>
+                </div>
               </div>
-              <p className="mt-1 text-sm">
-                Try different keywords (e.g., “payment”, “validity”, “PYQ”).
-              </p>
-            </div>
+              <div className="space-y-5 sm:space-y-6">
+                {groups.map(topic => (
+                  <section key={topic.id} aria-labelledby={topic.id} className="min-w-0">
+                    <h2 id={topic.id} className="border-b border-us27-line pb-2 text-lg font-semibold text-us27-brand">
+                      {topic.label}
+                    </h2>
+                    <ul className="divide-y divide-us27-line">
+                      {topic.questions.map(({ id, question, answer, links }) => {
+                        const open = expanded.has(id);
+                        return (
+                          <li key={id} id={id} className="min-w-0 scroll-mt-4">
+                            <h3 className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => toggle(id)}
+                                aria-expanded={open}
+                                aria-controls={id + "-answer"}
+                                className={"flex min-h-11 w-full min-w-0 items-start justify-between gap-2 rounded-md px-2 py-2.5 text-left font-semibold text-us27-brand hover:bg-slate-50 sm:gap-4 sm:px-3 " + focus}
+                              >
+                                <span className="min-w-0 [overflow-wrap:anywhere]">{question}</span>
+                                <FiChevronDown aria-hidden="true"
+                                  className={"mt-1 h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none " + (open ? "rotate-180" : "")} />
+                              </button>
+                            </h3>
+                            <div id={id + "-answer"} hidden={!open} className="space-y-2 px-2 pb-3 sm:px-3">
+                              <p className="max-w-prose text-sm leading-relaxed text-us27-muted [overflow-wrap:anywhere] sm:text-base">
+                                {answer}
+                              </p>
+                              {links && (
+                                <div className="flex min-w-0 flex-wrap gap-2">
+                                  {links.map(link => (
+                                    <HomeLink key={link.to} to={link.to} className="no-underline">{link.label}</HomeLink>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </>
           ) : (
-            <div className="space-y-3">
-              {filteredFaqs.map((faq) => {
-                const originalIndex = faqs.indexOf(faq);
-                const panelId = `faq-panel-${originalIndex}`;
-                const btnId = `faq-button-${originalIndex}`;
-                const open = isOpen(originalIndex);
-
-                return (
-                  <div
-                    key={originalIndex}
-                    id={`faq-${originalIndex}`}
-                    className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"
-                  >
-                    <button
-                      id={btnId}
-                      onClick={() => toggle(originalIndex)}
-                      aria-expanded={open}
-                      aria-controls={panelId}
-                      className="
-                        w-full text-left
-                        px-5 py-4
-                        flex items-start justify-between gap-4
-                        hover:bg-slate-50 transition
-                        focus:outline-none focus:ring-2 focus:ring-cyan-300 focus:ring-offset-2
-                      "
-                    >
-                      <span className="text-sm sm:text-base font-semibold text-slate-900">
-                        {faq.question}
-                      </span>
-
-                      <span
-                        className={[
-                          "mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-xl border",
-                          open
-                            ? "border-cyan-200 bg-cyan-50 text-cyan-800"
-                            : "border-slate-200 bg-white text-slate-600",
-                        ].join(" ")}
-                        aria-hidden="true"
-                        title={open ? "Collapse" : "Expand"}
-                      >
-                        <svg
-                          className={`h-4 w-4 transition-transform ${
-                            open ? "rotate-180" : "rotate-0"
-                          }`}
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M5.23 7.21a.75.75 0 011.06.02L10 10.17l3.71-2.94a.75.75 0 11.92 1.18l-4.25 3.37a.75.75 0 01-.92 0L5.21 8.41a.75.75 0 01.02-1.2z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </span>
-                    </button>
-
-                    <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={btnId}
-                      className={`
-                        overflow-hidden transition-all duration-200
-                        ${open ? "max-h-[700px] opacity-100" : "max-h-0 opacity-0"}
-                      `}
-                    >
-                      <div className="px-5 pb-5 text-sm sm:text-base text-slate-700 leading-relaxed">
-                        <div className="mt-1 rounded-xl bg-slate-50 border border-slate-200 p-4">
-                          {faq.answer}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="space-y-2 rounded-lg bg-slate-50 p-3.5 sm:p-4">
+              <p role="status" className="font-semibold text-us27-brand">No matching questions</p>
+              <p className="text-sm leading-relaxed text-us27-muted">Try a different keyword or clear the search to see every question.</p>
+              <HomeButton onClick={clearSearch}>Clear search</HomeButton>
             </div>
           )}
-        </section>
-
-        {/* Footer note */}
-        <div className="mt-8 text-center text-xs text-slate-500">
-          Still stuck? Reach out via WhatsApp (as mentioned on the site) and
-          we’ll help.
         </div>
+        <HelpLinks />
       </div>
-    </div>
+    </section>
   );
-};
-
-export default FAQPage;
+}

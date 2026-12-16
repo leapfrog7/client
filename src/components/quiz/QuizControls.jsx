@@ -1,85 +1,23 @@
 import PropTypes from "prop-types";
-import {
-  MdOutlineBookmarkAdded,
-  MdOutlineBookmarkRemove,
-} from "react-icons/md";
-import { TailSpin } from "react-loader-spinner";
+import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { HomeButton } from "../homepage/HomeControls";
 
-export default function QuizControls({
-  currentQuestionIndex,
-  totalQuestions,
-  onPrev,
-  onNext,
-  onToggleFlag,
-  isFlagged,
-  onBookmark,
-  isBookmarked,
-  loadingBM,
-}) {
-  const isFirst = currentQuestionIndex === 0;
+export default function QuizControls({ currentQuestionIndex, totalQuestions, onPrev, onNext, onSubmit, isSubmitting = false }) {
   const isLast = currentQuestionIndex === totalQuestions - 1;
+  const actionLabel = isLast ? (isSubmitting ? "Submitting quiz" : "Submit quiz") : "Next question";
 
   return (
-    <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 shadow-sm sm:p-4">
-      <div className="flex items-center justify-between gap-2 sm:gap-3">
-        <button
-          onClick={onPrev}
-          disabled={isFirst}
-          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
-          aria-label="Previous question"
-        >
-          <span aria-hidden="true">←</span>
-          <span>Prev</span>
-        </button>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            onClick={onToggleFlag}
-            className={`inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border text-lg transition ${
-              isFlagged
-                ? "border-pink-200 bg-pink-100 text-pink-700"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-            aria-pressed={isFlagged}
-            aria-label={isFlagged ? "Unflag question" : "Flag question"}
-            title={isFlagged ? "Unflag question" : "Flag question"}
-          >
-            {isFlagged ? "🚩" : "🏴"}
-          </button>
-
-          <button
-            onClick={onBookmark}
-            className={`inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border text-xl transition ${
-              isBookmarked
-                ? "border-yellow-300 bg-yellow-300 text-slate-900"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-            aria-pressed={isBookmarked}
-            aria-label={isBookmarked ? "Remove bookmark" : "Add bookmark"}
-            title={isBookmarked ? "Remove bookmark" : "Add bookmark"}
-          >
-            {!loadingBM ? (
-              isBookmarked ? (
-                <MdOutlineBookmarkRemove />
-              ) : (
-                <MdOutlineBookmarkAdded />
-              )
-            ) : (
-              <TailSpin color="#2563eb" height={18} width={18} />
-            )}
-          </button>
-        </div>
-
-        <button
-          onClick={onNext}
-          disabled={isLast}
-          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
-          aria-label="Next question"
-        >
-          <span>Next</span>
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
+    <div role="group" aria-label="Move between questions"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-us27-line/70 pt-3">
+      <HomeButton onClick={onPrev} disabled={currentQuestionIndex === 0 || isSubmitting}
+        aria-label="Previous question" className="flex-1 basis-24 sm:flex-none">
+        <FiArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" /> Previous
+      </HomeButton>
+      <HomeButton variant="primary" onClick={isLast ? onSubmit : onNext} disabled={isSubmitting}
+        aria-label={actionLabel} aria-busy={isLast && isSubmitting} className="flex-1 basis-24 sm:min-w-28 sm:flex-none">
+        {isLast ? (isSubmitting ? "Submitting…" : "Submit quiz") : "Next"}
+        {!isLast && <FiArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />}
+      </HomeButton>
     </div>
   );
 }
@@ -89,9 +27,6 @@ QuizControls.propTypes = {
   totalQuestions: PropTypes.number.isRequired,
   onPrev: PropTypes.func.isRequired,
   onNext: PropTypes.func.isRequired,
-  onToggleFlag: PropTypes.func.isRequired,
-  isFlagged: PropTypes.bool.isRequired,
-  onBookmark: PropTypes.func.isRequired,
-  isBookmarked: PropTypes.bool.isRequired,
-  loadingBM: PropTypes.bool.isRequired,
+  onSubmit: PropTypes.func.isRequired,
+  isSubmitting: PropTypes.bool,
 };

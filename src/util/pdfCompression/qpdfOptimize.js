@@ -21,13 +21,15 @@ export async function qpdfOptimize(inputBytes) {
 
     // Basic content-preserving rewrite.
     // This is intentionally conservative and browser-safe.
-    qpdf.callMain([
+    const exitCode = qpdf.callMain([
       inputPath,
       "--object-streams=generate",
       "--recompress-flate",
       outputPath,
     ]);
 
+    if (exitCode !== 0 && exitCode !== 3)
+      throw new Error("PDF optimization could not finish.");
     const output = FS.readFile(outputPath);
     return new Uint8Array(output);
   } finally {

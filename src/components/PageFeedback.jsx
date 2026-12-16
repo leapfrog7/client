@@ -104,7 +104,7 @@ export default function PageFeedback({ pageSlug }) {
 
   return (
     <div className="mt-6 bg-blue-50 border border-blue-200 p-4 rounded shadow-sm ">
-      <div className="flex gap-3 items-center">
+      <div className="flex flex-wrap items-center gap-x-3">
         <p className="text-sm text-blue-900 mb-3">
           Did you find this page helpful?
         </p>
@@ -144,7 +144,7 @@ export default function PageFeedback({ pageSlug }) {
       {/* Conditional Form */}
       {showForm && (
         <div className="mt-4 flex flex-col gap-3 relative">
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap gap-4 text-sm">
             <label className="flex items-center gap-2">
               <input
                 type="radio"
@@ -179,18 +179,18 @@ export default function PageFeedback({ pageSlug }) {
               placeholder="Name (optional)"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="flex-1 p-2 border border-gray-300 rounded"
+              className="min-w-0 flex-1 p-2 border border-gray-300 rounded"
             />
             <input
               type="email"
               placeholder="Email (optional)"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="flex-1 p-2 border border-gray-300 rounded"
+              className="min-w-0 flex-1 p-2 border border-gray-300 rounded"
             />
           </div>
 
-          <div className="flex justify-between gap-2 mt-2">
+          <div className="mt-2 flex flex-wrap justify-between gap-2">
             <button
               onClick={handleSubmit}
               disabled={submitting}

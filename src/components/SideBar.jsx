@@ -1,587 +1,181 @@
-// import { useState, useEffect } from "react";
-// import PropTypes from "prop-types";
-// import { Link, useNavigate } from "react-router-dom";
-// import SignOutButton from "./SignOutButton";
-// import SignInButton from "./SignInButton";
-// import { navItems } from "../data/menuItems";
-// import Logo from "./Logo";
-// import {
-//   IoMdCloseCircle,
-//   IoMdArrowDropdown,
-//   IoMdArrowDropright,
-// } from "react-icons/io";
-// import { BiLogoGmail } from "react-icons/bi";
-// import { FaWhatsapp } from "react-icons/fa";
-
-// SideBar.propTypes = {
-//   isSidebarOpen: PropTypes.bool,
-//   toggleSidebar: PropTypes.func,
-//   isLoggedIn: PropTypes.bool,
-//   verifyToken: PropTypes.func,
-// };
-
-// export default function SideBar({
-//   isSidebarOpen,
-//   toggleSidebar,
-//   isLoggedIn,
-//   verifyToken,
-// }) {
-//   const [expanded, setExpanded] = useState(null);
-//   const [selectedItem, setSelectedItem] = useState(null);
-//   const [subExpanded, setSubExpanded] = useState(null);
-
-//   const navigate = useNavigate();
-
-//   const handleToggle = (index) => {
-//     setExpanded(expanded === index ? null : index);
-//     setSubExpanded(null); // Reset sub-menu expansion when a new main item is expanded
-//   };
-
-//   const handleSubToggle = (subIndex) => {
-//     setSubExpanded(subExpanded === subIndex ? null : subIndex);
-//   };
-
-//   const handleItemClick = (index, path) => {
-//     setSelectedItem(index);
-
-//     if (!path) return;
-//     navigate(path); // Navigate to the path if it exists
-//     toggleSidebar(); // Close sidebar on item click
-//   };
-
-//   // To stop the scrolling when Side Bar is open
-//   useEffect(() => {
-//     if (isSidebarOpen) {
-//       document.body.style.overflow = "hidden";
-//     } else {
-//       document.body.style.overflow = "auto";
-//     }
-
-//     return () => {
-//       document.body.style.overflow = "auto"; // Clean up when component unmounts
-//     };
-//   }, [isSidebarOpen]);
-
-//   return (
-//     <>
-//       <div
-//         className={`fixed inset-0 bg-gray-700 bg-opacity-80 z-50 transform ${
-//           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-//         } transition-transform lg:hidden md:hidden`}
-//       >
-//         <div className="p-4 w-4/5 bg-gray-800 h-full overflow-y-auto">
-//           {/* Logo in Sidebar with close button */}
-//           <div className="flex items-center justify-between mb-8 mt-1">
-//             <div className="flex items-center space-x-2">
-//               <Logo />
-//             </div>
-//             {/* close button icon */}
-//             <button className="text-white" onClick={toggleSidebar}>
-//               <IoMdCloseCircle className="text-3xl" />
-//             </button>
-//           </div>
-
-//           {/* SideBar Menu */}
-//           <div className="mt-4 flex flex-col space-y-4 gap-4">
-//             {navItems.map((item, index) => (
-//               <div key={index} className="relative text-base">
-//                 <button
-//                   className="text-white flex items-center space-x-2 hover:text-yellow-400 w-full text-left"
-//                   onClick={() => {
-//                     handleToggle(index);
-//                     handleItemClick(index, item.path);
-//                   }}
-//                 >
-//                   <item.icon />
-//                   <span>{item.label}</span>
-//                   {item.submenu && (
-//                     <span className="ml-auto">
-//                       {expanded === index ? (
-//                         <IoMdArrowDropdown />
-//                       ) : (
-//                         <IoMdArrowDropright />
-//                       )}
-//                     </span>
-//                   )}
-//                 </button>
-//                 {item.submenu && (
-//                   <div
-//                     className={`pl-4 flex flex-col text-base ${
-//                       expanded === index
-//                         ? "max-h-full opacity-100"
-//                         : "max-h-0 opacity-0"
-//                     } overflow-hidden`}
-//                   >
-//                     {item.submenu.map((subItem, subIndex) => (
-//                       <div key={subIndex} className="relative">
-//                         <button
-//                           className={`text-gray-300 py-2 px-4 rounded-md mt-3 flex items-center space-x-2 hover:text-yellow-400 w-full text-left ${
-//                             selectedItem === `${index}-${subIndex}`
-//                               ? "bg-gray-700 text-yellow-400"
-//                               : ""
-//                           }`}
-//                           onClick={() => {
-//                             if (subItem.submenu) {
-//                               handleSubToggle(subIndex);
-//                             } else {
-//                               handleItemClick(
-//                                 `${index}-${subIndex}`,
-//                                 subItem.path
-//                               );
-//                             }
-//                           }}
-//                         >
-//                           <subItem.icon className="mr-2" />
-//                           <span>{subItem.label}</span>
-//                           {subItem.submenu && (
-//                             <span className="ml-auto">
-//                               {subExpanded === subIndex ? (
-//                                 <IoMdArrowDropdown />
-//                               ) : (
-//                                 <IoMdArrowDropright />
-//                               )}
-//                             </span>
-//                           )}
-//                         </button>
-//                         {subItem.submenu && (
-//                           <div
-//                             className={`pl-4 flex flex-col space-y-2 text-sm ${
-//                               subExpanded === subIndex
-//                                 ? "max-h-full opacity-100"
-//                                 : "max-h-0 opacity-0"
-//                             } overflow-hidden`}
-//                           >
-//                             {subItem.submenu.map((nestedItem, nestedIndex) => (
-//                               <Link
-//                                 key={nestedIndex}
-//                                 to={nestedItem.path}
-//                                 className={`text-gray-300 py-2 px-4 rounded-md mt-3 flex items-center space-x-2 hover:text-yellow-400 ${
-//                                   selectedItem ===
-//                                   `${index}-${subIndex}-${nestedIndex}`
-//                                     ? "bg-gray-700 text-yellow-400"
-//                                     : ""
-//                                 }`}
-//                                 onClick={() =>
-//                                   handleItemClick(
-//                                     `${index}-${subIndex}-${nestedIndex}`,
-//                                     nestedItem.path
-//                                   )
-//                                 }
-//                               >
-//                                 <nestedItem.icon className="mr-2" />
-//                                 <span>{nestedItem.label}</span>
-//                               </Link>
-//                             ))}
-//                           </div>
-//                         )}
-//                       </div>
-//                     ))}
-//                   </div>
-//                 )}
-//               </div>
-//             ))}
-//             {/* {!isLoggedIn ? (
-//               <div className="p-4 bg-gray-200 rounded-lg shadow-lg text-center">
-//                 <h2 className="text-lg font-bold mb-1 text-gray-800">
-//                   Ready to Challenge Yourself?
-//                 </h2>
-//                 <p className="text-gray-600 mb-4">
-//                   Take our sample quiz and test your knowledge now!
-//                 </p>
-//                 <a
-//                   className="bg-pink-500 text-white px-4 py-2 rounded-lg shadow hover:bg-blue-700 transition duration-300"
-//                   href="/pages/quiz/SampleQuiz"
-//                 >
-//                   Sample Quiz
-//                 </a>
-//               </div>
-//             ) : (
-//               <div></div>
-//             )} */}
-
-//             {!isLoggedIn ? (
-//               <div className="p-4 bg-gradient-to-r from-cyan-50 to-blue-50 rounded-lg shadow-md text-center">
-//                 <h2 className="text-lg font-bold mb-1 text-gray-800">
-//                   Try it free for 24 hours and see if it’s right for you.
-//                 </h2>
-//                 <p className="text-gray-600 mb-4 text-sm">
-//                   Register now and unlock to all quizzes, PYQs, and dashboard
-//                   tools.
-//                 </p>
-//                 <a
-//                   href="/register"
-//                   className="bg-pink-500 hover:bg-pink-400 text-white px-4 py-2 rounded-full shadow-md font-medium text-sm sm:text-base transition duration-300 inline-flex items-center justify-center gap-2 w-full"
-//                 >
-//                   Start Free Trial
-//                 </a>
-//                 <p className="mt-2 text-xs text-gray-500">No payment needed.</p>
-//               </div>
-//             ) : (
-//               <div></div>
-//             )}
-
-//             <div onClick={toggleSidebar}>
-//               {isLoggedIn ? (
-//                 <SignOutButton verifyToken={verifyToken} />
-//               ) : (
-//                 <div className="flex justify-center items-center h-full">
-//                   <SignInButton />
-//                 </div>
-//               )}
-//             </div>
-//             <div className="shadow-lg bg-slate-600 px-2 py-4 rounded-lg text-center transform transition-transform hover:scale-105">
-//               <h2 className="text-slate-100 text-xl font-bold mb-4">
-//                 Contact Us
-//               </h2>
-//               <div className="text-gray-100 flex flex-col gap-4 text-center">
-//                 <a
-//                   href="mailto:leapfrog.testseries@gmail.com"
-//                   className="hover:text-yellow-500 flex items-center justify-center text-sm bg-slate-200 text-gray-700 rounded-xl py-2"
-//                 >
-//                   <BiLogoGmail className="mr-1 text-xl text-red-700" />
-//                   leapfrog.testseries@gmail.com
-//                 </a>
-//                 <a
-//                   href="https://wa.me/918368371597"
-//                   className="hover:text-yellow-500 flex items-center justify-center text-base bg-slate-200 text-gray-700 rounded-xl py-1"
-//                   target="_blank"
-//                   rel="noopener noreferrer"
-//                 >
-//                   <FaWhatsapp className="mr-2 text-xl text-green-600" />
-//                   +91 8368371597
-//                 </a>
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     </>
-//   );
-// }
-
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import SignOutButton from "./SignOutButton";
-import SignInButton from "./SignInButton";
-import { navItems } from "../data/menuItems";
-import Logo from "./Logo";
-import {
-  IoMdCloseCircle,
-  IoMdArrowDropdown,
-  IoMdArrowDropright,
-} from "react-icons/io";
+import { Link, useLocation } from "react-router-dom";
+import { IoMdCloseCircle } from "react-icons/io";
 import { BiLogoGmail } from "react-icons/bi";
 import { FaWhatsapp } from "react-icons/fa";
 
-SideBar.propTypes = {
-  isSidebarOpen: PropTypes.bool.isRequired,
-  toggleSidebar: PropTypes.func.isRequired,
-  isLoggedIn: PropTypes.bool.isRequired,
-  verifyToken: PropTypes.func,
-};
-
+import Logo from "./Logo";
+import { primaryNavigation as navItems } from "./navigation/primaryNavigation";
+import AccountActions from "./navigation/AccountActions";
+import MobileNavigationTree from "./navigation/MobileNavigationTree";
+import useMobileNavigationDialog from "./navigation/useMobileNavigationDialog";
+import { activeNavigationTrail } from "./navigation/navigationModel";
 export default function SideBar({
   isSidebarOpen,
-  toggleSidebar,
+  onClose,
   isLoggedIn,
   verifyToken,
+  triggerRef,
+  username,
+  accessStatus,
 }) {
-  const [expanded, setExpanded] = useState(null);
-  const [subExpanded, setSubExpanded] = useState(null);
-  const [selectedKey, setSelectedKey] = useState(null);
-
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  // Helpers
-  const closeSidebar = useCallback(() => {
-    toggleSidebar();
-  }, [toggleSidebar]);
-
-  const makeKey = (...parts) => parts.filter(Boolean).join("-");
-
-  const handleToggle = (index) => {
-    setExpanded((prev) => (prev === index ? null : index));
-    setSubExpanded(null);
-  };
-
-  const handleSubToggle = (subIndex) => {
-    setSubExpanded((prev) => (prev === subIndex ? null : subIndex));
-  };
-
-  const handleNavigate = (key, path) => {
-    setSelectedKey(key);
-    if (!path) return;
-    navigate(path);
-    closeSidebar();
-  };
-
-  // Lock body scroll when sidebar is open
+  const location = useLocation(),
+    dialogRef = useRef(null),
+    initialFocusRef = useRef(null);
+  const trail = useMemo(
+    () => activeNavigationTrail(navItems, location.pathname),
+    [location.pathname],
+  );
+  const activeIds = useMemo(
+    () => new Set(trail.map((item) => item.id)),
+    [trail],
+  );
+  const [expanded, setExpanded] = useState(new Set());
+  useMobileNavigationDialog({
+    open: isSidebarOpen,
+    onClose,
+    dialogRef,
+    initialFocusRef,
+    triggerRef,
+    routeKey: location.key,
+  });
   useEffect(() => {
-    if (isSidebarOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, [isSidebarOpen]);
-
-  // Close on ESC
-  useEffect(() => {
-    if (!isSidebarOpen) return;
-
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") closeSidebar();
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isSidebarOpen, closeSidebar]);
-
-  // Optional: keep "selected" in sync with route (nice UX)
-  useEffect(() => {
-    setSelectedKey(location.pathname);
-  }, [location.pathname]);
-
-  const stop = (e) => e.stopPropagation();
-
+    if (isSidebarOpen)
+      setExpanded(
+        new Set(trail.filter((item) => item.submenu).map((item) => item.id)),
+      );
+  }, [isSidebarOpen, trail]);
+  const toggle = (id) =>
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   return (
-    <div
-      className={`fixed inset-0 z-50 lg:hidden md:hidden ${
-        isSidebarOpen ? "pointer-events-auto" : "pointer-events-none"
-      }`}
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      id="mobile-navigation"
       aria-label="Mobile navigation"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClose={() => {
+        if (!dialogRef.current?.open) onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="fixed inset-0 m-0 h-screen max-h-none w-full max-w-none border-0 bg-transparent p-0 text-white backdrop:bg-gray-700/80 supports-[height:100dvh]:h-[100dvh] md:hidden"
     >
-      {/* Overlay */}
-      <div
-        className={`absolute inset-0 bg-gray-700/80 transition-opacity duration-300 ${
-          isSidebarOpen ? "opacity-100" : "opacity-0"
-        }`}
-        onClick={closeSidebar}
-      />
-
-      {/* Panel */}
-      <div
-        className={`relative h-full w-4/5 max-w-sm bg-gray-800 overflow-y-auto
-        transform transition-transform duration-300 ease-out
-        ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
-        onClick={stop}
-        onMouseDown={stop}
-      >
-        <div className="p-4">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6 mt-1">
-            <div className="flex items-center space-x-2">
-              <Logo />
-            </div>
-            <button
-              className="text-white"
-              onClick={closeSidebar}
-              aria-label="Close menu"
-              type="button"
-            >
-              <IoMdCloseCircle className="text-3xl" />
-            </button>
+      <div className="relative h-full w-4/5 max-w-sm overflow-y-auto bg-slate-900 p-3">
+        <div className="mb-3 mt-1 flex items-center justify-between">
+          <div onClick={onClose}>
+            <Logo />
           </div>
-
-          {/* Menu */}
-          <div className="mt-2 flex flex-col gap-3">
-            {navItems.map((item, index) => {
-              const hasSub = !!item.submenu;
-              const isOpen = expanded === index;
-
-              return (
-                <div key={index} className="relative text-base">
-                  <button
-                    type="button"
-                    className="text-white flex items-center gap-2 hover:text-yellow-400 w-full text-left py-2"
-                    onClick={() => {
-                      if (hasSub) handleToggle(index);
-                      else handleNavigate(item.path || item.label, item.path);
-                    }}
-                    aria-expanded={hasSub ? isOpen : undefined}
-                  >
-                    <item.icon />
-                    <span>{item.label}</span>
-
-                    {hasSub && (
-                      <span className="ml-auto">
-                        {isOpen ? (
-                          <IoMdArrowDropdown />
-                        ) : (
-                          <IoMdArrowDropright />
-                        )}
-                      </span>
-                    )}
-                  </button>
-
-                  {hasSub && (
-                    <div
-                      className={`pl-3 flex flex-col overflow-hidden transition-all duration-300 ease-out ${
-                        isOpen
-                          ? "max-h-[70vh] opacity-100"
-                          : "max-h-0 opacity-0"
-                      }`}
-                    >
-                      {item.submenu.map((subItem, subIndex) => {
-                        const subHasNested = !!subItem.submenu;
-                        const subOpen = subExpanded === subIndex;
-                        const subKey = makeKey(item.label, subItem.label);
-
-                        const selected =
-                          selectedKey === subItem.path ||
-                          selectedKey === subKey;
-
-                        return (
-                          <div key={subIndex} className="relative">
-                            <button
-                              type="button"
-                              className={`text-gray-200 py-2 px-3 rounded-lg mt-1 flex items-center gap-2 hover:text-yellow-400 w-full text-left ${
-                                selected ? "bg-gray-700 text-yellow-400" : ""
-                              }`}
-                              onClick={() => {
-                                if (subHasNested) {
-                                  handleSubToggle(subIndex);
-                                } else {
-                                  handleNavigate(
-                                    subItem.path || subKey,
-                                    subItem.path,
-                                  );
-                                }
-                              }}
-                              aria-expanded={subHasNested ? subOpen : undefined}
-                            >
-                              <subItem.icon className="text-base" />
-                              <span className="text-sm">{subItem.label}</span>
-
-                              {subHasNested && (
-                                <span className="ml-auto">
-                                  {subOpen ? (
-                                    <IoMdArrowDropdown />
-                                  ) : (
-                                    <IoMdArrowDropright />
-                                  )}
-                                </span>
-                              )}
-                            </button>
-
-                            {subHasNested && (
-                              <div
-                                className={`pl-4 flex flex-col overflow-hidden transition-all duration-300 ease-out ${
-                                  subOpen
-                                    ? "max-h-[60vh] opacity-100"
-                                    : "max-h-0 opacity-0"
-                                }`}
-                              >
-                                {subItem.submenu.map(
-                                  (nestedItem, nestedIndex) => {
-                                    const nestedKey = makeKey(
-                                      item.label,
-                                      subItem.label,
-                                      nestedItem.label,
-                                    );
-                                    const nestedSelected =
-                                      selectedKey === nestedItem.path ||
-                                      selectedKey === nestedKey;
-
-                                    return (
-                                      <Link
-                                        key={nestedIndex}
-                                        to={nestedItem.path}
-                                        className={`text-gray-200 py-2 px-3 rounded-lg mt-1 flex items-center gap-2 hover:text-yellow-400 ${
-                                          nestedSelected
-                                            ? "bg-gray-700 text-yellow-400"
-                                            : ""
-                                        }`}
-                                        onClick={() =>
-                                          handleNavigate(
-                                            nestedItem.path || nestedKey,
-                                            nestedItem.path,
-                                          )
-                                        }
-                                      >
-                                        <nestedItem.icon className="text-base" />
-                                        <span className="text-sm">
-                                          {nestedItem.label}
-                                        </span>
-                                      </Link>
-                                    );
-                                  },
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Trial CTA */}
-            {!isLoggedIn && (
-              <div className="p-4 mt-2 bg-gradient-to-r from-cyan-50 to-blue-50 rounded-lg shadow-md text-center">
-                <h2 className="text-lg font-bold mb-1 text-gray-800">
-                  Try it free for 24 hours
-                </h2>
-                <p className="text-gray-600 mb-4 text-sm">
-                  Create an account. Trial access requires Admin approval.
-                </p>
-                <Link
-                  to="/register"
-                  onClick={closeSidebar}
-                  className="bg-pink-500 hover:bg-pink-400 text-white px-4 py-2 rounded-full shadow-md font-medium text-sm sm:text-base transition duration-300 inline-flex items-center justify-center gap-2 w-full"
-                >
-                  Register
-                </Link>
-                <p className="mt-2 text-xs text-gray-500">No payment needed.</p>
-              </div>
-            )}
-
-            {/* Auth buttons */}
-            <div onClick={closeSidebar}>
-              {isLoggedIn ? (
-                <SignOutButton verifyToken={verifyToken} />
-              ) : (
-                <div className="flex justify-center items-center h-full">
-                  <SignInButton />
-                </div>
-              )}
-            </div>
-
-            {/* Contact card */}
-            <div className="shadow-lg bg-slate-600 px-3 py-4 rounded-lg text-center">
-              <h2 className="text-slate-100 text-xl font-bold mb-4">
-                Contact Us
+          <button
+            ref={initialFocusRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close menu"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <IoMdCloseCircle aria-hidden="true" className="text-3xl" />
+          </button>
+        </div>
+        <div className="mt-2 flex flex-col gap-4">
+          <nav aria-label="Mobile menu">
+            <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Explore
+            </p>
+            <MobileNavigationTree
+              items={navItems}
+              expanded={expanded}
+              onToggle={toggle}
+              onNavigate={onClose}
+              activeIds={activeIds}
+              pathname={location.pathname}
+            />
+          </nav>
+          {isLoggedIn ? (
+            <section
+              aria-label="Your account"
+              className="rounded-xl bg-white p-2"
+            >
+              <AccountActions
+                username={username}
+                accessStatus={accessStatus}
+                verifyToken={verifyToken}
+                onNavigate={onClose}
+              />
+            </section>
+          ) : (
+            <section className="rounded-xl bg-white p-4 text-slate-800">
+              <h2 className="text-sm font-semibold">
+                Try it free for 24 hours
               </h2>
-              <div className="text-gray-100 flex flex-col gap-3 text-center">
-                <a
-                  href="mailto:leapfrog.testseries@gmail.com"
-                  className="hover:text-yellow-500 flex items-center justify-center text-sm bg-slate-200 text-gray-700 rounded-xl py-2"
-                >
-                  <BiLogoGmail className="mr-1 text-xl text-red-700" />
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Practice quizzes and PYQs. No payment needed.
+              </p>
+              <Link
+                to="/register"
+                onClick={onClose}
+                className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Register
+              </Link>
+              <Link
+                to="/login"
+                onClick={onClose}
+                className="mt-1 flex min-h-11 items-center justify-center rounded-lg text-sm font-medium text-indigo-700 hover:bg-indigo-50"
+              >
+                Sign in
+              </Link>
+            </section>
+          )}
+
+          {/* Contact card */}
+          <div className="border-t border-slate-700 px-1 py-3 text-center">
+            <h2 className="text-slate-300 text-xs font-semibold mb-3">
+              Contact Us
+            </h2>
+            <div className="text-gray-100 flex flex-col gap-3 text-center">
+              <a
+                href="mailto:leapfrog.testseries@gmail.com"
+                className="hover:text-yellow-500 flex items-center justify-center text-sm bg-slate-200 text-gray-700 rounded-xl py-2"
+              >
+                <BiLogoGmail
+                  aria-hidden="true"
+                  className="mr-1 shrink-0 text-xl text-red-700"
+                />
+                <span className="min-w-0 break-all">
                   leapfrog.testseries@gmail.com
-                </a>
-                <a
-                  href="https://wa.me/918368371597"
-                  className="hover:text-yellow-500 flex items-center justify-center text-base bg-slate-200 text-gray-700 rounded-xl py-2"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <FaWhatsapp className="mr-2 text-xl text-green-600" />
-                  +91 8368371597
-                </a>
-              </div>
+                </span>
+              </a>
+              <a
+                href="https://wa.me/918368371597"
+                className="hover:text-yellow-500 flex items-center justify-center text-sm bg-slate-200 text-gray-700 rounded-xl py-2"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FaWhatsapp className="mr-2 text-xl text-green-600" />
+                +91 8368371597
+              </a>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
+SideBar.propTypes = {
+  username: PropTypes.string,
+  accessStatus: PropTypes.string,
+  isSidebarOpen: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
+  isLoggedIn: PropTypes.bool.isRequired,
+  verifyToken: PropTypes.func,
+  triggerRef: PropTypes.shape({ current: PropTypes.any }).isRequired,
+};

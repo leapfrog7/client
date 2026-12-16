@@ -1,3 +1,4 @@
+import { pageFrame } from "../../components/layout/pageFrame";
 import { useState } from "react";
 import payMatrixData from "../../data/payMatrixData"; //Contains the pay matrix
 import { Helmet } from "react-helmet-async";
@@ -50,7 +51,7 @@ const PayMatrix = () => {
   };
 
   return (
-    <div className="p-4 md:p-8 md:w-11/12 mx-auto animate-fade-in">
+    <div className={pageFrame + " py-4 md:py-8 animate-fade-in"}>
       <Helmet>
         {/* Primary */}
         <title>

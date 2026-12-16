@@ -7,12 +7,10 @@ import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import TermsAndConditions from "./TermsAndConditions";
 import Modal from "./common/Modal";
+import { SUBSCRIPTION_OFFER } from "./subscriptionOffer";
 
 const PricingSection = () => {
-  const originalPrice = 1499;
-  const regularPrice = 999;
-  const EARLY_BIRD_PRICE = 699;
-  const IS_EARLY_BIRD = true;
+  const { originalPrice, regularPrice, EARLY_BIRD_PRICE, IS_EARLY_BIRD } = SUBSCRIPTION_OFFER;
 
   const navigate = useNavigate();
   const sectionRef = useRef(null);

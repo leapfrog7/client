@@ -9,6 +9,7 @@ export default function usePYQAttempt(id) {
   const [attempt, setAttempt] = useState(null), [local, setLocal] = useState({ answers: {}, revealed: [], index: 0, pendingSubmit: false });
   const [loading, setLoading] = useState(true), [error, setError] = useState(""), [busy, setBusy] = useState("");
   const [saveStatus, setSaveStatus] = useState("Saved"), [tick, setTick] = useState(0);
+  const [failedAction, setFailedAction] = useState("");
   const state = useRef({}), running = useRef(null), generation = useRef(0), alive = useRef(false), autoSubmitted = useRef(false);
   const persist = useCallback(() => {
     const s = state.current;
@@ -21,10 +22,10 @@ export default function usePYQAttempt(id) {
     if (!s.attempt || s.attempt.status !== "active" || s.local.pendingSubmit || s.busy === "submit") return;
     const next = { ...s.local, ...update };
     state.current = { ...s, local: next, dirty: true }; generation.current++;
-    setLocal(next); setSaveStatus("Unsaved changes"); persist();
+    setLocal(next); setSaveStatus("Changes pending"); persist();
   }, [persist]);
   const load = useCallback(async () => {
-    setLoading(true); setError(""); autoSubmitted.current = false;
+    setLoading(true); setError(""); setFailedAction(""); autoSubmitted.current = false;
     const requestGeneration = ++generation.current;
     try {
       let a = await pyq.get("/attempts/" + id);
@@ -44,7 +45,7 @@ export default function usePYQAttempt(id) {
         } else if (saved) clearDraft();
       } catch { /* Invalid or unavailable browser storage does not prevent loading the saved server version. */ }
       state.current = { attempt: a, local: restored, dirty, syncedAt: performance.now(), busy: "" };
-      setAttempt(a); setLocal(restored); setSaveStatus(recovered ? "Recovered unsent answers" : "Saved");
+      setAttempt(a); setLocal(restored); setSaveStatus(recovered ? "Recovered draft" : "Saved");
       if (a.status !== "active") clearDraft();
     } catch (e) { if (alive.current && getUserIdFromToken() === owner) setError(messageFor(e)); }
     finally { if (alive.current && requestGeneration === generation.current) setLoading(false); }
@@ -64,19 +65,20 @@ export default function usePYQAttempt(id) {
     }
     const payload = { revision: current.attempt.revision, responses: Object.entries(current.local.answers).map(([questionId, userAnswer]) => ({ questionId, selectedOptionIndex: current.attempt.questions.find(q => String(q._id) === questionId).options.indexOf(userAnswer) })),
       revealed: current.local.revealed, currentIndex: current.local.index };
-    current.busy = action; setBusy(action); setError(""); setSaveStatus(action === "save" ? "Saving..." : "Confirming...");
+    current.busy = action; setBusy(action); setError(""); setFailedAction("");
     const task = pyq.post("/attempts/" + id + "/" + action, payload).then(a => {
       if (!alive.current || getUserIdFromToken() !== owner || state.current.attempt?._id !== id) return null;
       const latest = state.current, dirty = generation.current !== gen;
       state.current = { ...latest, attempt: a, dirty, busy: "", syncedAt: performance.now() };
-      setAttempt(a); setSaveStatus(dirty ? "Unsaved changes" : "Saved");
+      setAttempt(a); setSaveStatus(dirty ? "Changes pending" : "Saved");
       if (a.status === "submitted") { state.current.local.pendingSubmit = false; clearDraft(); }
       else if (dirty) persist(); else clearDraft();
       return a;
     }).catch(e => {
       if (alive.current && getUserIdFromToken() === owner) {
         const conflict = e?.response?.data?.code === "PYQ_CONFLICT";
-        state.current.conflict = conflict; setError(messageFor(e)); setSaveStatus(conflict ? "Newer version in another tab" : "Not saved — retry");
+        state.current.conflict = conflict; setError(messageFor(e)); setFailedAction(action);
+        setSaveStatus(conflict ? "Newer version saved" : action === "pause" ? "Exit awaiting confirmation" : "Save awaiting confirmation");
         persist();
       }
       throw e;
@@ -90,17 +92,18 @@ export default function usePYQAttempt(id) {
   }, [local, attempt, send]);
   useEffect(() => {
     const timer = setInterval(() => {
-      setTick(n => n + 1);
       if (state.current.dirty && !state.current.conflict && !state.current.local?.pendingSubmit) send("save").catch(() => {});
     }, 10000);
     const beforeUnload = e => { persist(); if (state.current.dirty || state.current.local?.pendingSubmit) { e.preventDefault(); e.returnValue = ""; } };
     window.addEventListener("beforeunload", beforeUnload);
     return () => { clearInterval(timer); window.removeEventListener("beforeunload", beforeUnload); };
   }, [persist, send]);
+  const ticking = attempt?.status === "active" && attempt?.remainingTime != null;
   useEffect(() => {
+    if (!ticking) return;
     const timer = setInterval(() => setTick(n => n + 1), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [ticking]);
   const delta = state.current.syncedAt && attempt?.status === "active" && attempt.lastResumedAt ? (performance.now() - state.current.syncedAt) / 1000 : 0;
   const remaining = attempt?.remainingTime == null ? null : Math.max(0, attempt.remainingTime - delta);
   useEffect(() => {
@@ -108,6 +111,6 @@ export default function usePYQAttempt(id) {
       autoSubmitted.current = true; send("submit").catch(() => {});
     }
   }, [attempt, local.pendingSubmit, remaining, send, tick]);
-  return { attempt, local, loading, error, busy, saveStatus, remaining, change, send, load,
+  return { attempt, local, loading, error, busy, saveStatus, failedAction, remaining, change, send, load,
     usedSeconds: attempt ? attempt.usedSeconds + delta : 0, conflict: state.current.conflict };
 }

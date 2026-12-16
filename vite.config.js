@@ -1,8 +1,36 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+const pdfWasmRevision = createHash("sha256")
+  .update(readFileSync(new URL("./public/wasm/qpdf.wasm", import.meta.url)))
+  .digest("hex")
+  .slice(0, 16);
+
 export default defineConfig({
+  optimizeDeps: {
+    include: ["pdf-lib", "@neslinesli93/qpdf-wasm", "pdfjs-dist/build/pdf.mjs"],
+  },
+  define: {
+    "import.meta.env.PDF_WASM_REVISION": JSON.stringify(pdfWasmRevision),
+  },
+  worker: {
+    format: "es",
+    rollupOptions: {
+      output: {
+        // Keep shared helpers outside the worker entry. A dynamic import must
+        // never re-evaluate the entry and reset an active compression session.
+        manualChunks: (id) =>
+          id.replace(/\\/g, "/").endsWith("/pdfTools/pdfRuntime.js")
+            ? "runtime"
+            : undefined,
+        entryFileNames: "assets/pdf-tools-[name]-[hash].js",
+        chunkFileNames: "assets/pdf-tools-[name]-[hash].js",
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -40,12 +68,31 @@ export default defineConfig({
         // Keep sourcemaps out of the precache
         manifestTransforms: [
           async (entries) => {
-            const manifest = entries.filter((e) => !e.url.endsWith(".map"));
+            const manifest = entries.filter(
+              (e) =>
+                !e.url.endsWith(".map") &&
+                !e.url.startsWith("assets/pdf-tools-") &&
+                !e.url.startsWith("assets/pdf.worker") &&
+                e.url !== "wasm/qpdf.wasm",
+            );
             return { manifest };
           },
         ],
         // Optional: runtime cache the big app chunk too
         runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin &&
+              (url.pathname.includes("/assets/pdf-tools-") ||
+                /\/assets\/pdf\.worker[^/]*\.(?:mjs|js)$/.test(url.pathname) ||
+                url.pathname.endsWith("/wasm/qpdf.wasm")),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "pdf-tools-assets-v2",
+              expiration: { maxEntries: 80, maxAgeSeconds: 90 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: /assets\/index-.*\.js$/,
             handler: "StaleWhileRevalidate",
@@ -63,6 +110,15 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       output: {
+        chunkFileNames: (chunk) =>
+          chunk.moduleIds.some(
+            (id) =>
+              /\/src\/(?:components\/pdfTools|util\/pdfTools|util\/pdfCompression|pages\/Tools\/PDFUtility)/.test(
+                id.replace(/\\/g, "/"),
+              ) || id.includes("/node_modules/pdfjs-dist/"),
+          )
+            ? "assets/pdf-tools-[name]-[hash].js"
+            : "assets/[name]-[hash].js",
         // Your explicit chunking (safe + predictable)
         manualChunks: {
           react: ["react", "react-dom"],

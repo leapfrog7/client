@@ -1,3 +1,4 @@
+import { pageFrame } from "../../components/layout/pageFrame";
 // pages/nps-estimator.jsx
 
 import { useState } from "react";
@@ -28,7 +29,7 @@ const NpsEstimator = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 pt-8 space-y-2">
+    <div className={pageFrame + " pt-8 space-y-2"}>
       <Helmet>
         <title>
           NPS vs UPS Estimator | Pension Comparison Tool | UnderSigned

@@ -39,8 +39,6 @@
 
 //         canvas.width = Math.floor(viewport.width);
 //         canvas.height = Math.floor(viewport.height);
-//         canvas.style.width = "100%";
-//         canvas.style.height = "auto";
 
 //         const ctx = canvas.getContext("2d", { alpha: false });
 //         renderTask = page.render({ canvasContext: ctx, viewport });
@@ -63,7 +61,7 @@
 
 //   return (
 //     <div className="inline-flex flex-col items-center m-1 align-top w-28 sm:w-32">
-//       <div className="text-[11px] mb-1 text-gray-500">Page 1</div>
+//       <div className="text-xs md:text-sm mb-1 text-gray-500">Page 1</div>
 //       <div className="w-full overflow-hidden rounded-sm border border-gray-300 bg-white">
 //         {!failed ? (
 //           <canvas
@@ -72,7 +70,7 @@
 //             draggable={false}
 //           />
 //         ) : (
-//           <div className="flex h-32 items-center justify-center text-[11px] text-red-600">
+//           <div className="flex h-32 items-center justify-center text-xs md:text-sm text-red-600">
 //             Preview unavailable
 //           </div>
 //         )}
@@ -140,8 +138,6 @@ export default function PDFThumbnail({ file, buffer }) {
 
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
-        canvas.style.width = "100%";
-        canvas.style.height = "auto";
 
         const ctx = canvas.getContext("2d", { alpha: false });
         renderTask = page.render({ canvasContext: ctx, viewport });
@@ -173,7 +169,7 @@ export default function PDFThumbnail({ file, buffer }) {
 
   return (
     <div className="inline-flex flex-col items-center m-1 align-top w-28 sm:w-32">
-      <div className="text-[11px] mb-1 text-gray-500">Page 1</div>
+      <div className="text-xs md:text-sm mb-1 text-gray-500">Page 1</div>
       <div className="w-full overflow-hidden rounded-sm border border-gray-300 bg-white">
         {!failed ? (
           <canvas
@@ -182,7 +178,7 @@ export default function PDFThumbnail({ file, buffer }) {
             draggable={false}
           />
         ) : (
-          <div className="flex h-32 items-center justify-center text-[11px] text-red-600">
+          <div className="flex h-32 items-center justify-center text-xs md:text-sm text-red-600">
             Preview unavailable
           </div>
         )}

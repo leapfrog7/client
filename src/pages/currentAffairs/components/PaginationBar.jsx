@@ -17,15 +17,16 @@ const PaginationBar = ({
   const canPrev = safePage > 1 && !loading;
   const canNext = hasMore && !loading;
 
+  const beyondEnd = safeTotal > 0 && (safePage - 1) * safeLimit >= safeTotal;
   const start = safeTotal === 0 ? 0 : (safePage - 1) * safeLimit + 1;
   const end = Math.min(safePage * safeLimit, safeTotal);
 
   return (
-    <div className="mx-2 mt-4 rounded-2xl border bg-white p-3 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
+    <div className="mt-3 bg-white py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {/* Left: range */}
         <div className="text-xs md:text-sm text-gray-600">
-          {safeTotal > 0 ? (
+          {safeTotal > 0 && !beyondEnd ? (
             <>
               Showing{" "}
               <span className="font-semibold">
@@ -34,7 +35,7 @@ const PaginationBar = ({
               of <span className="font-semibold">{safeTotal}</span>
             </>
           ) : (
-            <>No items</>
+            <>{beyondEnd ? "No items on this page" : "No items"}</>
           )}
         </div>
 
@@ -42,10 +43,11 @@ const PaginationBar = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            aria-label="Previous articles page"
             onClick={() => canPrev && onPageChange(safePage - 1)}
             disabled={!canPrev}
             className="
-              inline-flex items-center gap-2
+              inline-flex min-h-11 items-center gap-2
               rounded-xl border px-3 py-2
               text-xs md:text-sm font-semibold
               bg-white
@@ -67,10 +69,11 @@ const PaginationBar = ({
 
           <button
             type="button"
+            aria-label="Next articles page"
             onClick={() => canNext && onPageChange(safePage + 1)}
             disabled={!canNext}
             className="
-              inline-flex items-center gap-2
+              inline-flex min-h-11 items-center gap-2
               rounded-xl border px-3 py-2
               text-xs md:text-sm font-semibold
               bg-white

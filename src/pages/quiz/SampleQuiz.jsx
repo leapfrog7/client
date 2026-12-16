@@ -1,3 +1,4 @@
+import { pageFrame } from "../../components/layout/pageFrame";
 import { useState, useEffect } from "react";
 import { FaChevronUp, FaChevronDown } from "react-icons/fa";
 import PropTypes from "prop-types";
@@ -87,7 +88,7 @@ const SampleQuizComponent = () => {
   };
 
   return (
-    <div className="min-h-screen max-w-4xl mx-auto">
+    <div className={pageFrame + " min-h-screen"}>
       <Helmet>
         <title>Sample Quiz | UnderSigned</title>
         <meta

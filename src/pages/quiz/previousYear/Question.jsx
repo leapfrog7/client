@@ -1,94 +1,39 @@
-// import PropTypes from "prop-types";
-
-// const Question = ({ question, options, onSelectOption, selectedOption }) => {
-//   return (
-//     <div className="p-4 border rounded-lg shadow-md">
-//       <h2 className="text-base md:text-lg font-semibold mb-4">{question}</h2>
-//       <div className="text-sm md:text-base flex flex-col gap-3 md:gap-4">
-//         {options.map((option, index) => (
-//           <button
-//             key={index}
-//             className={`block w-full text-left p-2 border rounded my-1 ${
-//               selectedOption === option ? "bg-yellow-200 " : "bg-white"
-//             } hover:bg-blue-100`}
-//             onClick={() => onSelectOption(option)}
-//           >
-//             {option}
-//           </button>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// };
-
-// Question.propTypes = {
-//   question: PropTypes.string.isRequired,
-//   options: PropTypes.arrayOf(PropTypes.string).isRequired,
-//   onSelectOption: PropTypes.func.isRequired,
-//   selectedOption: PropTypes.string,
-// };
-
-// export default Question;
-
+import { useId } from "react";
 import PropTypes from "prop-types";
 
-const Question = ({ question, options, onSelectOption, selectedOption }) => {
+export default function Question({ question, options, onSelectOption, selectedOption, headingRef }) {
+  const id = useId();
+  const selected = options.indexOf(selectedOption);
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 md:p-5">
-      <div className="mb-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">
-          Question
-        </p>
-        <h2 className="mt-1 whitespace-pre-line text-[15px] font-semibold leading-7 text-slate-800 sm:text-base md:text-lg">
-          {question}
-        </h2>
-      </div>
-
-      <div
-        className="flex flex-col gap-2.5 text-sm md:text-base"
-        role="radiogroup"
-        aria-label="Question options"
-      >
-        {options.map((option, index) => {
-          const isSelected = selectedOption === option;
-
-          return (
-            <button
-              key={index}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              className={`flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-all duration-200   sm:px-4 ${
-                isSelected
-                  ? "border-sky-300 bg-sky-100 text-slate-900 shadow-sm"
-                  : "border-slate-200 bg-white text-slate-800 hover:border-yellow-200 hover:bg-blue-50"
-              }`}
-              onClick={() => onSelectOption(option)}
-            >
-              <span
-                className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold ${
-                  isSelected
-                    ? "border-sky-400 bg-white text-sky-700"
-                    : "border-slate-300 bg-white text-slate-500"
-                }`}
-              >
+    <div className="min-w-0">
+      <h2 id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined}
+        className="study-copy scroll-mt-28 whitespace-pre-line text-base font-semibold leading-relaxed text-us27-ink [overflow-wrap:anywhere] sm:text-lg">
+        {question}
+      </h2>
+      <div role="radiogroup" aria-labelledby={id} className="mt-4 grid gap-2">
+        {options.map((option, index) => (
+          <label key={index} className="relative block min-w-0 cursor-pointer has-[:disabled]:cursor-not-allowed">
+            <input type="radio" name={id + "-choice"} checked={selected === index}
+              className="peer sr-only" onChange={() => onSelectOption(option)} />
+            <span className="flex min-h-11 min-w-0 items-start gap-2.5 rounded-lg border border-us27-line bg-white px-3 py-2.5 text-us27-ink transition-colors motion-reduce:transition-none peer-checked:border-us27-brand/70 peer-checked:bg-us27-brand/5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-us27-brand peer-disabled:opacity-70 hover:bg-slate-50">
+              <span aria-hidden="true" className={"grid h-6 min-w-6 shrink-0 place-items-center rounded-full border px-1 text-xs font-semibold " +
+                (selected === index ? "border-us27-brand bg-us27-brand text-white" : "border-us27-line text-us27-muted")}>
                 {String.fromCharCode(65 + index)}
               </span>
-
-              <span className="leading-6">{option}</span>
-            </button>
-          );
-        })}
+              <span className="study-copy min-w-0 flex-1 whitespace-pre-line text-sm leading-relaxed [overflow-wrap:anywhere] sm:text-base">{option}</span>
+            </span>
+          </label>
+        ))}
       </div>
     </div>
   );
-};
+}
 
 Question.propTypes = {
   question: PropTypes.string.isRequired,
   options: PropTypes.arrayOf(PropTypes.string).isRequired,
   onSelectOption: PropTypes.func.isRequired,
   selectedOption: PropTypes.string,
+  headingRef: PropTypes.object,
 };
-
-export default Question;

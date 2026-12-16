@@ -1,3 +1,6 @@
+import { ADMIN_ACTION, ADMIN_INPUT } from "./components/AdminUi";
+import { AdminFeedbackContext, AdminNotice } from "./components/AdminUi";
+import { AdminDialog } from "./components/AdminUi";
 import { SERVER_ORIGIN } from "../../util/serverConfig.js";
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
@@ -14,6 +17,8 @@ const STATUS_BADGE = (status) => {
 };
 
 const CghsRateManagementV2 = () => {
+  const [feedback, setFeedback] = useState(null);
+
   // ===== Config =====
   const BASE_URL = SERVER_ORIGIN;
   // const BASE_URL = "http://localhost:5000";
@@ -78,6 +83,8 @@ const CghsRateManagementV2 = () => {
 
   // ===== API calls =====
   const fetchRateSets = async () => {
+    setFeedback(null);
+
     setLoadingList(true);
     try {
       const res = await axios.get(
@@ -93,12 +100,19 @@ const CghsRateManagementV2 = () => {
       }
     } catch (e) {
       toast.error("Failed to fetch RateSets");
+      setFeedback({
+        tone: "error",
+        message: "Failed to fetch RateSets.",
+        retry: true,
+      });
     } finally {
       setLoadingList(false);
     }
   };
 
   const fetchRateSetById = async (id) => {
+    setFeedback(null);
+
     if (!id) return;
     setLoadingRateSet(true);
     try {
@@ -109,6 +123,11 @@ const CghsRateManagementV2 = () => {
       setSelectedRateSet(res.data);
     } catch (e) {
       toast.error("Failed to load RateSet details");
+      setFeedback({
+        tone: "error",
+        message: "Failed to load RateSet details.",
+        retry: true,
+      });
     } finally {
       setLoadingRateSet(false);
     }
@@ -125,8 +144,15 @@ const CghsRateManagementV2 = () => {
   }, [selectedRateSetId]);
 
   const handleCreateRateSet = async () => {
+    setFeedback(null);
+
     if (!createForm.effectiveFrom) {
       toast.error("Effective From is required");
+      setFeedback({
+        tone: "error",
+        message: "Effective From is required.",
+        retry: false,
+      });
       return;
     }
     setCreating(true);
@@ -150,22 +176,44 @@ const CghsRateManagementV2 = () => {
       setFile(null);
     } catch (e) {
       toast.error(e?.response?.data?.message || "Failed to create RateSet");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
     } finally {
       setCreating(false);
     }
   };
 
   const handleUploadExcel = async () => {
+    setFeedback(null);
+
     if (!selectedRateSet?._id) {
       toast.error("Select a RateSet first");
+      setFeedback({
+        tone: "error",
+        message: "Select a RateSet first.",
+        retry: false,
+      });
       return;
     }
     if (selectedRateSet.status !== "DRAFT") {
       toast.error("Upload allowed only when RateSet is DRAFT");
+      setFeedback({
+        tone: "error",
+        message: "Upload allowed only when RateSet is DRAFT.",
+        retry: true,
+      });
       return;
     }
     if (!file) {
       toast.error("Please choose an .xlsx file");
+      setFeedback({
+        tone: "error",
+        message: "Please choose an .xlsx file.",
+        retry: false,
+      });
       return;
     }
 
@@ -190,15 +238,27 @@ const CghsRateManagementV2 = () => {
       await fetchRateSets();
     } catch (e) {
       toast.error(e?.response?.data?.message || "Upload failed");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
     } finally {
       setUploading(false);
     }
   };
 
   const handleValidate = async () => {
+    setFeedback(null);
+
     if (!selectedRateSet?._id) return;
     if (selectedRateSet.status !== "DRAFT") {
       toast.error("Validation is allowed only in DRAFT");
+      setFeedback({
+        tone: "error",
+        message: "Validation is allowed only in DRAFT.",
+        retry: false,
+      });
       return;
     }
     setValidating(true);
@@ -220,15 +280,27 @@ const CghsRateManagementV2 = () => {
       setShowWarnings(warnings > 0);
     } catch (e) {
       toast.error(e?.response?.data?.message || "Validation failed");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
     } finally {
       setValidating(false);
     }
   };
 
   const handleImport = async () => {
+    setFeedback(null);
+
     if (!selectedRateSet?._id) return;
     if (selectedRateSet.status !== "VALIDATED") {
       toast.error("Import allowed only when status is VALIDATED");
+      setFeedback({
+        tone: "error",
+        message: "Import allowed only when status is VALIDATED.",
+        retry: false,
+      });
       return;
     }
     setImporting(true);
@@ -245,15 +317,27 @@ const CghsRateManagementV2 = () => {
       await fetchRateSets();
     } catch (e) {
       toast.error(e?.response?.data?.message || "Import failed");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
     } finally {
       setImporting(false);
     }
   };
 
   const handleActivate = async () => {
+    setFeedback(null);
+
     if (!selectedRateSet?._id) return;
     if (selectedRateSet.status !== "VALIDATED") {
       toast.error("Only VALIDATED RateSet can be activated");
+      setFeedback({
+        tone: "error",
+        message: "Only VALIDATED RateSet can be activated.",
+        retry: false,
+      });
       return;
     }
     if (
@@ -276,12 +360,19 @@ const CghsRateManagementV2 = () => {
       await fetchRateSetById(selectedRateSet._id);
     } catch (e) {
       toast.error(e?.response?.data?.message || "Activation failed");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
     } finally {
       setActivating(false);
     }
   };
 
   const fetchProcedures = async () => {
+    setFeedback(null);
+
     if (!selectedRateSet?._id) return;
 
     setProcLoading(true);
@@ -310,12 +401,19 @@ const CghsRateManagementV2 = () => {
       setProcTotal(res.data?.total || 0);
     } catch (e) {
       toast.error(e?.response?.data?.message || "Failed to fetch procedures");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
     } finally {
       setProcLoading(false);
     }
   };
 
   const openEditor = async (cghsCode) => {
+    setFeedback(null);
+
     if (!selectedRateSet?._id) return;
     setEditorOpen(true);
     setEditorLoading(true);
@@ -331,6 +429,11 @@ const CghsRateManagementV2 = () => {
       setActiveProc(res.data);
     } catch (e) {
       toast.error(e?.response?.data?.message || "Failed to load procedure");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
       setEditorOpen(false);
     } finally {
       setEditorLoading(false);
@@ -346,6 +449,8 @@ const CghsRateManagementV2 = () => {
   };
 
   const saveEdits = async () => {
+    setFeedback(null);
+
     if (!selectedRateSet?._id || !activeProc?.cghsCode) return;
 
     const entries = Object.entries(draftEdits);
@@ -356,6 +461,11 @@ const CghsRateManagementV2 = () => {
 
     if (!canEditSelected) {
       toast.error("Editing allowed only for DRAFT / VALIDATED RateSets");
+      setFeedback({
+        tone: "error",
+        message: "Editing allowed only for DRAFT / VALIDATED RateSets.",
+        retry: false,
+      });
       return;
     }
 
@@ -379,10 +489,21 @@ const CghsRateManagementV2 = () => {
           toast.error(
             "Please confirm live edit (checkbox) to save ACTIVE RateSet.",
           );
+          setFeedback({
+            tone: "error",
+            message:
+              "Please confirm live edit (checkbox) to save ACTIVE RateSet..",
+            retry: false,
+          });
           return;
         }
         if (!liveEditReason.trim()) {
           toast.error("Please provide a reason for live edit.");
+          setFeedback({
+            tone: "error",
+            message: "Please provide a reason for live edit..",
+            retry: false,
+          });
           return;
         }
       }
@@ -404,6 +525,11 @@ const CghsRateManagementV2 = () => {
       setDraftEdits({});
     } catch (e) {
       toast.error(e?.response?.data?.message || "Save failed");
+      setFeedback({
+        tone: "error",
+        message: "The operation could not be completed.",
+        retry: false,
+      });
     } finally {
       setSavingEdits(false);
     }
@@ -481,636 +607,745 @@ const CghsRateManagementV2 = () => {
   const summary = selectedRateSet?.summary || null;
 
   return (
-    <div className="p-4 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold">CGHS Rates (V2) – Admin Upload</h1>
-          <p className="text-sm text-gray-600">
-            Upload Excel (Tier I/II/III sheets) → Validate → Import → Activate.
-          </p>
+    <AdminFeedbackContext.Provider value={feedback}>
+      <div className="space-y-6 min-w-0 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+        <AdminNotice
+          notice={feedback}
+          onDismiss={() => setFeedback(null)}
+          onRetry={feedback?.retry ? fetchRateSets : undefined}
+        />
+
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 flex-wrap">
+          <div>
+            <h1 className="text-lg font-bold !font-sans break-words !text-lg sm:!text-xl !leading-7 text-slate-900 text-left">
+              CGHS Rates (V2) – Admin Upload
+            </h1>
+            <p className="text-sm text-slate-600">
+              Upload Excel (Tier I/II/III sheets) → Validate → Import →
+              Activate.
+            </p>
+          </div>
+
+          {activeRateSet ? (
+            <div className="text-sm">
+              <span className="mr-2 text-slate-600">Current Active:</span>
+              <span className="font-semibold">
+                {activeRateSet.title || "Untitled"}
+              </span>{" "}
+              <span className={STATUS_BADGE(activeRateSet.status)}>
+                {activeRateSet.status}
+              </span>
+            </div>
+          ) : (
+            <div className="text-sm text-red-600">No ACTIVE RateSet found.</div>
+          )}
         </div>
 
-        {activeRateSet ? (
-          <div className="text-sm">
-            <span className="mr-2 text-gray-600">Current Active:</span>
-            <span className="font-semibold">
-              {activeRateSet.title || "Untitled"}
-            </span>{" "}
-            <span className={STATUS_BADGE(activeRateSet.status)}>
-              {activeRateSet.status}
-            </span>
-          </div>
-        ) : (
-          <div className="text-sm text-red-600">No ACTIVE RateSet found.</div>
-        )}
-      </div>
+        {/* Main grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left: RateSet list */}
+          <div className="bg-white border rounded-lg p-4 shadow-sm">
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 className="font-semibold !font-sans break-words text-slate-900 text-left">
+                RateSets
+              </h2>
+              <button
+                type="button"
+                className={
+                  ADMIN_ACTION +
+                  " text-sm px-3 py-1 rounded bg-slate-200 hover:bg-slate-300"
+                }
+                onClick={fetchRateSets}
+                disabled={loadingList}
+              >
+                {loadingList ? "Refreshing..." : "Refresh"}
+              </button>
+            </div>
 
-      {/* Main grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: RateSet list */}
-        <div className="bg-white border rounded-lg p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">RateSets</h2>
-            <button
-              className="text-sm px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
-              onClick={fetchRateSets}
-              disabled={loadingList}
-            >
-              {loadingList ? "Refreshing..." : "Refresh"}
-            </button>
-          </div>
-
-          <div className="space-y-2 max-h-[420px] overflow-auto pr-1">
-            {rateSets.length === 0 && !loadingList ? (
-              <p className="text-sm text-gray-500">No RateSets yet.</p>
-            ) : (
-              rateSets.map((rs) => (
-                <button
-                  key={rs._id}
-                  onClick={() => setSelectedRateSetId(rs._id)}
-                  className={`w-full text-left border rounded p-3 hover:bg-gray-50 ${
-                    selectedRateSetId === rs._id
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-200"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold text-sm truncate">
-                      {rs.title || "Untitled RateSet"}
+            <div className="space-y-2 max-h-[420px] overflow-auto pr-1">
+              {rateSets.length === 0 && !loadingList ? (
+                <p className="text-sm text-slate-500">No RateSets yet.</p>
+              ) : (
+                rateSets.map((rs) => (
+                  <button
+                    type="button"
+                    key={rs._id}
+                    onClick={() => setSelectedRateSetId(rs._id)}
+                    className={[
+                      `w-full text-left border rounded p-3 hover:bg-gray-50 ${
+                        selectedRateSetId === rs._id
+                          ? "border-blue-500 bg-blue-50"
+                          : "border-gray-200"
+                      }`,
+                      ADMIN_ACTION,
+                      "",
+                    ].join(" ")}
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="font-semibold text-sm truncate">
+                        {rs.title || "Untitled RateSet"}
+                      </div>
+                      <span className={STATUS_BADGE(rs.status)}>
+                        {rs.status}
+                      </span>
                     </div>
-                    <span className={STATUS_BADGE(rs.status)}>{rs.status}</span>
+                    <div className="text-xs text-slate-600 mt-1">
+                      Effective:{" "}
+                      {rs.effectiveFrom
+                        ? new Date(rs.effectiveFrom).toLocaleDateString()
+                        : "—"}
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Middle: Create RateSet */}
+          <div className="bg-white border rounded-lg p-4 shadow-sm">
+            <h2 className="font-semibold mb-3 !font-sans break-words text-slate-900 text-left">
+              Create New Draft RateSet
+            </h2>
+
+            <div className="space-y-3">
+              <input
+                aria-label="Title (optional)"
+                className={ADMIN_INPUT + " w-full border rounded p-2"}
+                placeholder="Title (optional)"
+                value={createForm.title}
+                onChange={(e) =>
+                  setCreateForm((p) => ({ ...p, title: e.target.value }))
+                }
+              />
+
+              <div>
+                <label className="text-sm text-slate-700 block mb-1">
+                  Effective From <span className="text-red-600">*</span>
+                </label>
+                <input
+                  aria-label="Effective From *"
+                  type="date"
+                  className={ADMIN_INPUT + " w-full border rounded p-2"}
+                  value={createForm.effectiveFrom}
+                  onChange={(e) =>
+                    setCreateForm((p) => ({
+                      ...p,
+                      effectiveFrom: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+
+              <textarea
+                aria-label="Source notification / OM reference (optional)"
+                rows={3}
+                className={ADMIN_INPUT + " w-full border rounded p-2 leading-6"}
+                placeholder="Source notification / OM reference (optional)"
+                value={createForm.sourceNotification}
+                onChange={(e) =>
+                  setCreateForm((p) => ({
+                    ...p,
+                    sourceNotification: e.target.value,
+                  }))
+                }
+              />
+
+              <button
+                type="button"
+                className={
+                  ADMIN_ACTION +
+                  " w-full px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                }
+                onClick={handleCreateRateSet}
+                disabled={creating}
+              >
+                {creating ? "Creating..." : "Create Draft RateSet"}
+              </button>
+
+              <p className="text-xs text-slate-500">
+                Tip: Create a new RateSet for each revision. Your public pages
+                always read the ACTIVE RateSet only.
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Selected RateSet actions */}
+          <div className="bg-white border rounded-lg p-4 shadow-sm">
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <h2 className="font-semibold !font-sans break-words text-slate-900 text-left">
+                Selected RateSet
+              </h2>
+              <button
+                type="button"
+                className={
+                  ADMIN_ACTION +
+                  " text-sm px-3 py-1 rounded bg-slate-200 hover:bg-slate-300"
+                }
+                onClick={() =>
+                  selectedRateSetId && fetchRateSetById(selectedRateSetId)
+                }
+                disabled={loadingRateSet || !selectedRateSetId}
+              >
+                {loadingRateSet ? "Loading..." : "Reload"}
+              </button>
+            </div>
+
+            {!selectedRateSet ? (
+              <p className="text-sm text-slate-600">
+                Select a RateSet from the list.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {/* Meta */}
+                <div className="border rounded p-3 bg-slate-50">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="font-semibold text-sm truncate">
+                      {selectedRateSet.title || "Untitled RateSet"}
+                    </div>
+                    <span className={STATUS_BADGE(selectedRateSet.status)}>
+                      {selectedRateSet.status}
+                    </span>
                   </div>
-                  <div className="text-xs text-gray-600 mt-1">
+                  <div className="text-xs text-slate-600 mt-1">
                     Effective:{" "}
-                    {rs.effectiveFrom
-                      ? new Date(rs.effectiveFrom).toLocaleDateString()
+                    {selectedRateSet.effectiveFrom
+                      ? new Date(
+                          selectedRateSet.effectiveFrom,
+                        ).toLocaleDateString()
                       : "—"}
                   </div>
-                </button>
-              ))
+                  {selectedRateSet.sourceNotification ? (
+                    <div className="text-xs text-slate-600 mt-1">
+                      Ref: {selectedRateSet.sourceNotification}
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Upload */}
+                <div className="border rounded p-3">
+                  <div className="font-semibold text-sm mb-2">
+                    A) Upload Excel
+                  </div>
+                  <input
+                    type="file"
+                    accept=".xlsx"
+                    className={ADMIN_INPUT + " w-full text-sm"}
+                    onChange={(e) => setFile(e.target.files?.[0] || null)}
+                    disabled={selectedRateSet.status !== "DRAFT"}
+                  />
+                  {fileInfo ? (
+                    <div className="text-xs text-slate-600 mt-2">
+                      Uploaded:{" "}
+                      <span className="font-semibold">{fileInfo}</span>
+                    </div>
+                  ) : (
+                    <div className="text-xs text-slate-500 mt-2">
+                      No file uploaded yet.
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className={
+                      ADMIN_ACTION +
+                      " mt-3 w-full px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+                    }
+                    onClick={handleUploadExcel}
+                    disabled={uploading || selectedRateSet.status !== "DRAFT"}
+                  >
+                    {uploading ? "Uploading..." : "Upload Excel"}
+                  </button>
+
+                  {selectedRateSet.status !== "DRAFT" ? (
+                    <p className="text-xs text-slate-500 mt-2">
+                      Upload disabled because status is {selectedRateSet.status}
+                      .
+                    </p>
+                  ) : null}
+                </div>
+
+                {/* Validate */}
+                <div className="border rounded p-3">
+                  <div className="font-semibold text-sm mb-2">B) Validate</div>
+
+                  <button
+                    type="button"
+                    className={
+                      ADMIN_ACTION +
+                      " w-full px-4 py-2 bg-slate-900 text-white rounded hover:bg-black"
+                    }
+                    onClick={handleValidate}
+                    disabled={validating || selectedRateSet.status !== "DRAFT"}
+                  >
+                    {validating ? "Validating..." : "Run Validation"}
+                  </button>
+
+                  {summary ? (
+                    <div className="mt-3 text-sm">
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div className="border rounded p-2">
+                          <div className="text-slate-500">Tier I</div>
+                          <div className="font-semibold">
+                            {summary?.rows?.TIER_I ?? 0}
+                          </div>
+                        </div>
+                        <div className="border rounded p-2">
+                          <div className="text-slate-500">Tier II</div>
+                          <div className="font-semibold">
+                            {summary?.rows?.TIER_II ?? 0}
+                          </div>
+                        </div>
+                        <div className="border rounded p-2">
+                          <div className="text-slate-500">Tier III</div>
+                          <div className="font-semibold">
+                            {summary?.rows?.TIER_III ?? 0}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 flex items-center justify-between flex-wrap gap-2">
+                        <div className="text-xs">
+                          <span className="font-semibold text-red-600">
+                            Errors: {summary.errors ?? 0}
+                          </span>{" "}
+                          <span className="mx-2 text-slate-400">|</span>
+                          <span className="font-semibold text-amber-700">
+                            Warnings: {summary.warnings ?? 0}
+                          </span>
+                        </div>
+
+                        <div className="flex gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            className={
+                              ADMIN_ACTION +
+                              " text-xs px-2 py-1 bg-slate-200 rounded hover:bg-slate-300"
+                            }
+                            onClick={() => setShowErrors((p) => !p)}
+                          >
+                            {showErrors ? "Hide" : "Show"} Errors
+                          </button>
+                          <button
+                            type="button"
+                            className={
+                              ADMIN_ACTION +
+                              " text-xs px-2 py-1 bg-slate-200 rounded hover:bg-slate-300"
+                            }
+                            onClick={() => setShowWarnings((p) => !p)}
+                          >
+                            {showWarnings ? "Hide" : "Show"} Warnings
+                          </button>
+                        </div>
+                      </div>
+
+                      {showErrors ? (
+                        <div className="mt-3">
+                          <div className="text-xs font-semibold text-red-700 mb-1">
+                            Error Samples (first 50)
+                          </div>
+                          <div className="max-h-40 overflow-auto text-xs border rounded p-2 bg-red-50">
+                            {(summary.errorSamples || []).length === 0 ? (
+                              <div className="text-slate-600">No errors.</div>
+                            ) : (
+                              (summary.errorSamples || []).map((er, i) => (
+                                <div
+                                  key={i}
+                                  className="border-b border-red-100 py-1"
+                                >
+                                  <span className="font-semibold">
+                                    {er.type}
+                                  </span>{" "}
+                                  {er.tier ? (
+                                    <span className="text-slate-600">
+                                      [{er.tier}]
+                                    </span>
+                                  ) : null}{" "}
+                                  {er.code ? (
+                                    <span className="text-slate-700">
+                                      ({er.code})
+                                    </span>
+                                  ) : null}
+                                  {er.row ? (
+                                    <span className="text-slate-600">
+                                      {" "}
+                                      row {er.row}
+                                    </span>
+                                  ) : null}
+                                  {er.col ? (
+                                    <span className="text-slate-600">
+                                      {" "}
+                                      col {er.col}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {showWarnings ? (
+                        <div className="mt-3">
+                          <div className="text-xs font-semibold text-amber-800 mb-1">
+                            Warning Samples (first 50)
+                          </div>
+                          <div className="max-h-40 overflow-auto text-xs border rounded p-2 bg-amber-50">
+                            {(summary.warningSamples || []).length === 0 ? (
+                              <div className="text-slate-600">No warnings.</div>
+                            ) : (
+                              (summary.warningSamples || []).map((wr, i) => (
+                                <div
+                                  key={i}
+                                  className="border-b border-amber-100 py-1"
+                                >
+                                  <span className="font-semibold">
+                                    {wr.type}
+                                  </span>{" "}
+                                  {wr.tier ? (
+                                    <span className="text-slate-600">
+                                      [{wr.tier}]
+                                    </span>
+                                  ) : null}{" "}
+                                  {wr.code ? (
+                                    <span className="text-slate-700">
+                                      ({wr.code})
+                                    </span>
+                                  ) : null}
+                                  {wr.row ? (
+                                    <span className="text-slate-600">
+                                      {" "}
+                                      row {wr.row}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 mt-2">
+                      No validation report yet. Upload Excel and validate.
+                    </p>
+                  )}
+                </div>
+
+                {/* Import + Activate */}
+                <div className="border rounded p-3">
+                  <div className="font-semibold text-sm mb-2">
+                    C) Import & Activate
+                  </div>
+
+                  <button
+                    type="button"
+                    className={
+                      ADMIN_ACTION +
+                      " w-full px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
+                    }
+                    onClick={handleImport}
+                    disabled={
+                      importing || selectedRateSet.status !== "VALIDATED"
+                    }
+                  >
+                    {importing ? "Importing..." : "Import into Database"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className={
+                      ADMIN_ACTION +
+                      " mt-2 w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                    }
+                    onClick={handleActivate}
+                    disabled={
+                      activating ||
+                      selectedRateSet.status !== "VALIDATED" ||
+                      !selectedRateSet?.summary?.imported
+                    }
+                  >
+                    {activating ? "Activating..." : "Activate RateSet"}
+                  </button>
+
+                  <p className="text-xs text-slate-500 mt-2">
+                    Activation will archive the currently ACTIVE RateSet.
+                  </p>
+                </div>
+
+                {/* Helpful note */}
+                <div className="text-xs text-slate-500">
+                  Tip: If validation shows errors, fix the Excel and re-upload
+                  (same DRAFT RateSet).
+                </div>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Middle: Create RateSet */}
+        {/* ===== Admin Editing: Procedure Browser ===== */}
         <div className="bg-white border rounded-lg p-4 shadow-sm">
-          <h2 className="font-semibold mb-3">Create New Draft RateSet</h2>
-
-          <div className="space-y-3">
-            <input
-              className="w-full border rounded p-2"
-              placeholder="Title (optional)"
-              value={createForm.title}
-              onChange={(e) =>
-                setCreateForm((p) => ({ ...p, title: e.target.value }))
-              }
-            />
-
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 flex-wrap">
             <div>
-              <label className="text-sm text-gray-700 block mb-1">
-                Effective From <span className="text-red-600">*</span>
-              </label>
-              <input
-                type="date"
-                className="w-full border rounded p-2"
-                value={createForm.effectiveFrom}
-                onChange={(e) =>
-                  setCreateForm((p) => ({
-                    ...p,
-                    effectiveFrom: e.target.value,
-                  }))
-                }
-              />
+              <h2 className="font-semibold !font-sans break-words text-slate-900 text-left">
+                Procedure Browser (Admin)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Search and edit rates for the selected RateSet.
+              </p>
             </div>
 
-            <textarea
-              rows={3}
-              className="w-full border rounded p-2"
-              placeholder="Source notification / OM reference (optional)"
-              value={createForm.sourceNotification}
-              onChange={(e) =>
-                setCreateForm((p) => ({
-                  ...p,
-                  sourceNotification: e.target.value,
-                }))
-              }
-            />
-
-            <button
-              className="w-full px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-              onClick={handleCreateRateSet}
-              disabled={creating}
-            >
-              {creating ? "Creating..." : "Create Draft RateSet"}
-            </button>
-
-            <p className="text-xs text-gray-500">
-              Tip: Create a new RateSet for each revision. Your public pages
-              always read the ACTIVE RateSet only.
-            </p>
-          </div>
-        </div>
-
-        {/* Right: Selected RateSet actions */}
-        <div className="bg-white border rounded-lg p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold">Selected RateSet</h2>
-            <button
-              className="text-sm px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
-              onClick={() =>
-                selectedRateSetId && fetchRateSetById(selectedRateSetId)
-              }
-              disabled={loadingRateSet || !selectedRateSetId}
-            >
-              {loadingRateSet ? "Loading..." : "Reload"}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                className={
+                  ADMIN_ACTION +
+                  " text-sm px-3 py-1 rounded bg-slate-200 hover:bg-slate-300"
+                }
+                onClick={fetchProcedures}
+                disabled={!selectedRateSet?._id || procLoading}
+              >
+                {procLoading ? "Loading..." : "Refresh"}
+              </button>
+            </div>
           </div>
 
-          {!selectedRateSet ? (
-            <p className="text-sm text-gray-600">
-              Select a RateSet from the list.
+          {!selectedRateSet?._id ? (
+            <p className="text-sm text-slate-600 mt-3">
+              Select a RateSet first.
             </p>
           ) : (
-            <div className="space-y-4">
-              {/* Meta */}
-              <div className="border rounded p-3 bg-gray-50">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="font-semibold text-sm truncate">
-                    {selectedRateSet.title || "Untitled RateSet"}
-                  </div>
-                  <span className={STATUS_BADGE(selectedRateSet.status)}>
-                    {selectedRateSet.status}
-                  </span>
-                </div>
-                <div className="text-xs text-gray-600 mt-1">
-                  Effective:{" "}
-                  {selectedRateSet.effectiveFrom
-                    ? new Date(
-                        selectedRateSet.effectiveFrom,
-                      ).toLocaleDateString()
-                    : "—"}
-                </div>
-                {selectedRateSet.sourceNotification ? (
-                  <div className="text-xs text-gray-600 mt-1">
-                    Ref: {selectedRateSet.sourceNotification}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Upload */}
-              <div className="border rounded p-3">
-                <div className="font-semibold text-sm mb-2">
-                  A) Upload Excel
-                </div>
+            <>
+              <div className="mt-3 flex flex-col md:flex-row md:items-center gap-2 flex-wrap">
                 <input
-                  type="file"
-                  accept=".xlsx"
-                  className="w-full text-sm"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  disabled={selectedRateSet.status !== "DRAFT"}
-                />
-                {fileInfo ? (
-                  <div className="text-xs text-gray-600 mt-2">
-                    Uploaded: <span className="font-semibold">{fileInfo}</span>
-                  </div>
-                ) : (
-                  <div className="text-xs text-gray-500 mt-2">
-                    No file uploaded yet.
-                  </div>
-                )}
-
-                <button
-                  className="mt-3 w-full px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50"
-                  onClick={handleUploadExcel}
-                  disabled={uploading || selectedRateSet.status !== "DRAFT"}
-                >
-                  {uploading ? "Uploading..." : "Upload Excel"}
-                </button>
-
-                {selectedRateSet.status !== "DRAFT" ? (
-                  <p className="text-xs text-gray-500 mt-2">
-                    Upload disabled because status is {selectedRateSet.status}.
-                  </p>
-                ) : null}
-              </div>
-
-              {/* Validate */}
-              <div className="border rounded p-3">
-                <div className="font-semibold text-sm mb-2">B) Validate</div>
-
-                <button
-                  className="w-full px-4 py-2 bg-gray-900 text-white rounded hover:bg-black disabled:opacity-50"
-                  onClick={handleValidate}
-                  disabled={validating || selectedRateSet.status !== "DRAFT"}
-                >
-                  {validating ? "Validating..." : "Run Validation"}
-                </button>
-
-                {summary ? (
-                  <div className="mt-3 text-sm">
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <div className="border rounded p-2">
-                        <div className="text-gray-500">Tier I</div>
-                        <div className="font-semibold">
-                          {summary?.rows?.TIER_I ?? 0}
-                        </div>
-                      </div>
-                      <div className="border rounded p-2">
-                        <div className="text-gray-500">Tier II</div>
-                        <div className="font-semibold">
-                          {summary?.rows?.TIER_II ?? 0}
-                        </div>
-                      </div>
-                      <div className="border rounded p-2">
-                        <div className="text-gray-500">Tier III</div>
-                        <div className="font-semibold">
-                          {summary?.rows?.TIER_III ?? 0}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="text-xs">
-                        <span className="font-semibold text-red-600">
-                          Errors: {summary.errors ?? 0}
-                        </span>{" "}
-                        <span className="mx-2 text-gray-400">|</span>
-                        <span className="font-semibold text-amber-700">
-                          Warnings: {summary.warnings ?? 0}
-                        </span>
-                      </div>
-
-                      <div className="flex gap-2">
-                        <button
-                          className="text-xs px-2 py-1 bg-gray-200 rounded hover:bg-gray-300"
-                          onClick={() => setShowErrors((p) => !p)}
-                        >
-                          {showErrors ? "Hide" : "Show"} Errors
-                        </button>
-                        <button
-                          className="text-xs px-2 py-1 bg-gray-200 rounded hover:bg-gray-300"
-                          onClick={() => setShowWarnings((p) => !p)}
-                        >
-                          {showWarnings ? "Hide" : "Show"} Warnings
-                        </button>
-                      </div>
-                    </div>
-
-                    {showErrors ? (
-                      <div className="mt-3">
-                        <div className="text-xs font-semibold text-red-700 mb-1">
-                          Error Samples (first 50)
-                        </div>
-                        <div className="max-h-40 overflow-auto text-xs border rounded p-2 bg-red-50">
-                          {(summary.errorSamples || []).length === 0 ? (
-                            <div className="text-gray-600">No errors.</div>
-                          ) : (
-                            (summary.errorSamples || []).map((er, i) => (
-                              <div
-                                key={i}
-                                className="border-b border-red-100 py-1"
-                              >
-                                <span className="font-semibold">{er.type}</span>{" "}
-                                {er.tier ? (
-                                  <span className="text-gray-600">
-                                    [{er.tier}]
-                                  </span>
-                                ) : null}{" "}
-                                {er.code ? (
-                                  <span className="text-gray-700">
-                                    ({er.code})
-                                  </span>
-                                ) : null}
-                                {er.row ? (
-                                  <span className="text-gray-600">
-                                    {" "}
-                                    row {er.row}
-                                  </span>
-                                ) : null}
-                                {er.col ? (
-                                  <span className="text-gray-600">
-                                    {" "}
-                                    col {er.col}
-                                  </span>
-                                ) : null}
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {showWarnings ? (
-                      <div className="mt-3">
-                        <div className="text-xs font-semibold text-amber-800 mb-1">
-                          Warning Samples (first 50)
-                        </div>
-                        <div className="max-h-40 overflow-auto text-xs border rounded p-2 bg-amber-50">
-                          {(summary.warningSamples || []).length === 0 ? (
-                            <div className="text-gray-600">No warnings.</div>
-                          ) : (
-                            (summary.warningSamples || []).map((wr, i) => (
-                              <div
-                                key={i}
-                                className="border-b border-amber-100 py-1"
-                              >
-                                <span className="font-semibold">{wr.type}</span>{" "}
-                                {wr.tier ? (
-                                  <span className="text-gray-600">
-                                    [{wr.tier}]
-                                  </span>
-                                ) : null}{" "}
-                                {wr.code ? (
-                                  <span className="text-gray-700">
-                                    ({wr.code})
-                                  </span>
-                                ) : null}
-                                {wr.row ? (
-                                  <span className="text-gray-600">
-                                    {" "}
-                                    row {wr.row}
-                                  </span>
-                                ) : null}
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : (
-                  <p className="text-xs text-gray-500 mt-2">
-                    No validation report yet. Upload Excel and validate.
-                  </p>
-                )}
-              </div>
-
-              {/* Import + Activate */}
-              <div className="border rounded p-3">
-                <div className="font-semibold text-sm mb-2">
-                  C) Import & Activate
-                </div>
-
-                <button
-                  className="w-full px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50"
-                  onClick={handleImport}
-                  disabled={importing || selectedRateSet.status !== "VALIDATED"}
-                >
-                  {importing ? "Importing..." : "Import into Database"}
-                </button>
-
-                <button
-                  className="mt-2 w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
-                  onClick={handleActivate}
-                  disabled={
-                    activating ||
-                    selectedRateSet.status !== "VALIDATED" ||
-                    !selectedRateSet?.summary?.imported
+                  aria-label="Needs fixing only"
+                  className={
+                    ADMIN_INPUT + " w-full md:w-1/2 border rounded p-2"
                   }
-                >
-                  {activating ? "Activating..." : "Activate RateSet"}
-                </button>
-
-                <p className="text-xs text-gray-500 mt-2">
-                  Activation will archive the currently ACTIVE RateSet.
-                </p>
-              </div>
-
-              {/* Helpful note */}
-              <div className="text-xs text-gray-500">
-                Tip: If validation shows errors, fix the Excel and re-upload
-                (same DRAFT RateSet).
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ===== Admin Editing: Procedure Browser ===== */}
-      <div className="bg-white border rounded-lg p-4 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <h2 className="font-semibold">Procedure Browser (Admin)</h2>
-            <p className="text-xs text-gray-500">
-              Search and edit rates for the selected RateSet.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              className="text-sm px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 disabled:opacity-50"
-              onClick={fetchProcedures}
-              disabled={!selectedRateSet?._id || procLoading}
-            >
-              {procLoading ? "Loading..." : "Refresh"}
-            </button>
-          </div>
-        </div>
-
-        {!selectedRateSet?._id ? (
-          <p className="text-sm text-gray-600 mt-3">Select a RateSet first.</p>
-        ) : (
-          <>
-            <div className="mt-3 flex flex-col md:flex-row md:items-center gap-2">
-              <input
-                className="w-full md:w-1/2 border rounded p-2"
-                placeholder="Search by CGHS Code or Procedure Name..."
-                value={procQ}
-                onChange={(e) => {
-                  setProcQ(e.target.value);
-                  setProcPage(1);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") fetchProcedures();
-                }}
-              />
-
-              <button
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-                onClick={() => {
-                  setProcPage(1);
-                  fetchProcedures();
-                }}
-              >
-                Search
-              </button>
-
-              <label className="flex items-center gap-2 text-sm text-gray-700 md:ml-auto">
-                <input
-                  type="checkbox"
-                  checked={needsFixOnly}
+                  placeholder="Search by CGHS Code or Procedure Name..."
+                  value={procQ}
                   onChange={(e) => {
-                    setNeedsFixOnly(e.target.checked);
+                    setProcQ(e.target.value);
                     setProcPage(1);
                   }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") fetchProcedures();
+                  }}
                 />
-                Needs fixing only
-              </label>
 
-              <div className="text-xs text-gray-500">
-                {canEditSelected ? (
-                  <span className="text-green-700 font-semibold">Editable</span>
-                ) : (
-                  <span className="text-gray-600">
-                    Read-only (status: {selectedRateSet.status})
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-3 overflow-x-auto">
-              <table className="min-w-full text-sm border border-gray-200 rounded overflow-hidden">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="border px-3 py-2 text-left">CGHS Code</th>
-                    <th className="border px-3 py-2 text-left">
-                      Procedure Name
-                    </th>
-                    <th className="border px-3 py-2 text-left">Speciality</th>
-                    <th className="border px-3 py-2 text-center">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {procLoading ? (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-3 py-6 text-center text-gray-600"
-                      >
-                        Loading...
-                      </td>
-                    </tr>
-                  ) : procItems.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-3 py-6 text-center text-gray-500"
-                      >
-                        No procedures found.
-                      </td>
-                    </tr>
-                  ) : (
-                    procItems.map((p, idx) => (
-                      <tr
-                        key={p._id || p.cghsCode}
-                        className={idx % 2 ? "bg-gray-50" : "bg-white"}
-                      >
-                        <td className="border px-3 py-2 font-semibold">
-                          {p.cghsCode}
-                        </td>
-                        <td className="border px-3 py-2">{p.name}</td>
-                        <td className="border px-3 py-2">{p.speciality}</td>
-                        <td className="border px-3 py-2 text-center">
-                          <button
-                            className="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700"
-                            onClick={() => openEditor(p.cghsCode)}
-                          >
-                            View / Edit
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="mt-3 flex items-center justify-between">
-              <div className="text-xs text-gray-600">
-                Showing {(procPage - 1) * procLimit + 1}–
-                {(procPage - 1) * procLimit + procItems.length}
-                {procTotal ? ` of ${procTotal}` : ""}
-              </div>
-
-              <div className="flex items-center gap-2">
                 <button
-                  className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
-                  disabled={procPage === 1}
-                  onClick={() => setProcPage((p) => Math.max(1, p - 1))}
+                  type="button"
+                  className={
+                    ADMIN_ACTION +
+                    " px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                  }
+                  onClick={() => {
+                    setProcPage(1);
+                    fetchProcedures();
+                  }}
                 >
-                  Prev
+                  Search
                 </button>
-                <span className="text-sm">Page {procPage}</span>
-                <button
-                  className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50"
-                  disabled={procItems.length < procLimit}
-                  onClick={() => setProcPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
 
-      {/* ===== Procedure Editor Modal ===== */}
-      {editorOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="w-full max-w-5xl bg-white rounded-xl shadow-xl overflow-hidden">
-            <div className="p-4 border-b flex items-start justify-between gap-3">
-              <div>
-                <div className="text-lg font-bold">Procedure Editor</div>
-                {activeProc ? (
-                  <div className="text-sm text-gray-700 mt-1">
-                    <span className="font-semibold">{activeProc.cghsCode}</span>{" "}
-                    — {activeProc.name}
-                    <span className="text-gray-500">
-                      {" "}
-                      • {activeProc.speciality}
+                <label className="flex items-center gap-2 text-sm text-slate-700 md:ml-auto">
+                  <input
+                    className="h-4 w-4 accent-indigo-600"
+                    type="checkbox"
+                    checked={needsFixOnly}
+                    onChange={(e) => {
+                      setNeedsFixOnly(e.target.checked);
+                      setProcPage(1);
+                    }}
+                  />
+                  Needs fixing only
+                </label>
+
+                <div className="text-xs text-slate-500">
+                  {canEditSelected ? (
+                    <span className="text-green-700 font-semibold">
+                      Editable
                     </span>
-                  </div>
-                ) : (
-                  <div className="text-sm text-gray-600 mt-1">Loading…</div>
-                )}
-                <div className="text-xs text-gray-500 mt-1">
-                  RateSet: {selectedRateSet?.title || "Untitled"} (
-                  {selectedRateSet?.status})
+                  ) : (
+                    <span className="text-slate-600">
+                      Read-only (status: {selectedRateSet.status})
+                    </span>
+                  )}
                 </div>
               </div>
 
-              <button
-                className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300"
-                onClick={() => {
-                  setEditorOpen(false);
-                  setActiveProc(null);
-                  setDraftEdits({});
-                }}
+              <div
+                role="region"
+                aria-label="Scrollable table"
+                tabIndex={0}
+                className="mt-3 overflow-x-auto max-w-full min-w-0 overscroll-x-contain"
               >
-                Close
-              </button>
-            </div>
+                <table className="min-w-full text-sm border border-slate-200 rounded overflow-hidden">
+                  <thead className="bg-slate-100">
+                    <tr>
+                      <th className="border px-3 py-2 text-left">CGHS Code</th>
+                      <th className="border px-3 py-2 text-left">
+                        Procedure Name
+                      </th>
+                      <th className="border px-3 py-2 text-left">Speciality</th>
+                      <th className="border px-3 py-2 text-center">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {procLoading ? (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="px-3 py-6 text-center text-slate-600"
+                        >
+                          Loading...
+                        </td>
+                      </tr>
+                    ) : procItems.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="px-3 py-6 text-center text-slate-500"
+                        >
+                          No procedures found.
+                        </td>
+                      </tr>
+                    ) : (
+                      procItems.map((p, idx) => (
+                        <tr
+                          key={p._id || p.cghsCode}
+                          className={idx % 2 ? "bg-gray-50" : "bg-white"}
+                        >
+                          <td className="border px-3 py-2 font-semibold">
+                            {p.cghsCode}
+                          </td>
+                          <td className="border px-3 py-2">{p.name}</td>
+                          <td className="border px-3 py-2">{p.speciality}</td>
+                          <td className="border px-3 py-2 text-center">
+                            <button
+                              type="button"
+                              className={
+                                ADMIN_ACTION +
+                                " px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+                              }
+                              onClick={() => openEditor(p.cghsCode)}
+                            >
+                              View / Edit
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
+              {/* Pagination */}
+              <div className="mt-3 flex items-center justify-between flex-wrap gap-2">
+                <div className="text-xs text-slate-600">
+                  Showing {(procPage - 1) * procLimit + 1}–
+                  {(procPage - 1) * procLimit + procItems.length}
+                  {procTotal ? ` of ${procTotal}` : ""}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    className={ADMIN_ACTION + " px-3 py-1 bg-slate-200 rounded"}
+                    disabled={procPage === 1}
+                    onClick={() => setProcPage((p) => Math.max(1, p - 1))}
+                  >
+                    Prev
+                  </button>
+                  <span className="text-sm">Page {procPage}</span>
+                  <button
+                    type="button"
+                    className={ADMIN_ACTION + " px-3 py-1 bg-slate-200 rounded"}
+                    disabled={procItems.length < procLimit}
+                    onClick={() => setProcPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* ===== Procedure Editor Modal ===== */}
+        {editorOpen && (
+          <AdminDialog
+            wide
+            title="Procedure editor"
+            description={
+              activeProc
+                ? activeProc.cghsCode + " · " + activeProc.name
+                : "Loading procedure…"
+            }
+            onClose={() => {
+              setEditorOpen(false);
+              setActiveProc(null);
+              setDraftEdits({});
+            }}
+            busy={savingEdits}
+            protectChanges
+            footer={
+              <button
+                type="button"
+                className={
+                  ADMIN_ACTION +
+                  " px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
+                }
+                disabled={
+                  !canEditSelected ||
+                  savingEdits ||
+                  Object.keys(draftEdits).length === 0 ||
+                  (selectedRateSet?.status === "ACTIVE" &&
+                    (!confirmLiveEdit || !liveEditReason.trim()))
+                }
+                onClick={saveEdits}
+              >
+                {savingEdits ? "Saving..." : "Save Changes"}
+              </button>
+            }
+          >
+            <p className="text-xs text-slate-500">
+              Rate revision: {selectedRateSet?.title || "Untitled"} ·{" "}
+              {selectedRateSet?.status}
+            </p>
             <div className="p-4">
               {editorLoading || !activeProc ? (
-                <div className="py-10 text-center text-gray-600">
+                <div className="py-10 text-center text-slate-600">
                   Loading procedure…
                 </div>
               ) : (
                 <>
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 flex-wrap">
                     {/* Tier tabs */}
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
                       {tiers.map((t) => (
                         <button
+                          type="button"
                           key={t}
                           onClick={() => setTierTab(t)}
-                          className={`px-3 py-1 rounded text-sm border ${
-                            tierTab === t
-                              ? "bg-blue-600 text-white border-blue-600"
-                              : "bg-white hover:bg-gray-50"
-                          }`}
+                          className={[
+                            `px-3 py-1 rounded text-sm border ${
+                              tierTab === t
+                                ? "bg-blue-600 text-white border-blue-600"
+                                : "bg-white hover:bg-gray-50"
+                            }`,
+                            ADMIN_ACTION,
+                            "",
+                          ].join(" ")}
                         >
                           {t.replace("_", " ")}
                         </button>
                       ))}
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <label className="flex items-center gap-2 text-sm text-gray-700">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <label className="flex items-center gap-2 text-sm text-slate-700">
                         <input
+                          className="h-4 w-4 accent-indigo-600"
                           type="checkbox"
                           checked={editModeRaw}
                           onChange={(e) => setEditModeRaw(e.target.checked)}
@@ -1129,6 +1364,7 @@ const CghsRateManagementV2 = () => {
 
                           <label className="flex items-center gap-2 mt-2 text-sm">
                             <input
+                              className="h-4 w-4 accent-indigo-600"
                               type="checkbox"
                               checked={confirmLiveEdit}
                               onChange={(e) =>
@@ -1139,34 +1375,29 @@ const CghsRateManagementV2 = () => {
                           </label>
 
                           <input
-                            className="mt-2 w-full border rounded p-2 text-sm"
+                            aria-label="I understand this will update LIVE rates"
+                            className={
+                              ADMIN_INPUT +
+                              " mt-2 w-full border rounded p-2 text-sm"
+                            }
                             placeholder="Reason for live edit (required)"
                             value={liveEditReason}
                             onChange={(e) => setLiveEditReason(e.target.value)}
                           />
                         </div>
                       )}
-
-                      <button
-                        className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
-                        disabled={
-                          !canEditSelected ||
-                          savingEdits ||
-                          Object.keys(draftEdits).length === 0 ||
-                          (selectedRateSet?.status === "ACTIVE" &&
-                            (!confirmLiveEdit || !liveEditReason.trim()))
-                        }
-                        onClick={saveEdits}
-                      >
-                        {savingEdits ? "Saving..." : "Save Changes"}
-                      </button>
                     </div>
                   </div>
 
                   {/* Grid for selected tier */}
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full text-sm border border-gray-200 rounded overflow-hidden">
-                      <thead className="bg-gray-100">
+                  <div
+                    role="region"
+                    aria-label="Scrollable table"
+                    tabIndex={0}
+                    className="overflow-x-auto max-w-full min-w-0 overscroll-x-contain"
+                  >
+                    <table className="min-w-full text-sm border border-slate-200 rounded overflow-hidden">
+                      <thead className="bg-slate-100">
                         <tr>
                           <th className="border px-3 py-2 text-left">
                             Facility
@@ -1222,7 +1453,7 @@ const CghsRateManagementV2 = () => {
                                     needsFix ? "bg-amber-50" : ""
                                   }`}
                                 >
-                                  <div className="text-xs text-gray-600 mb-1">
+                                  <div className="text-xs text-slate-600 mb-1">
                                     RAW:{" "}
                                     <span className="font-medium">
                                       {String(raw || "—")}
@@ -1230,8 +1461,12 @@ const CghsRateManagementV2 = () => {
                                   </div>
 
                                   <input
+                                    aria-label="Amount"
                                     type="number"
-                                    className="w-full border rounded p-2 text-sm"
+                                    className={
+                                      ADMIN_INPUT +
+                                      " w-full border rounded p-2 text-sm"
+                                    }
                                     placeholder="Amount"
                                     value={amount}
                                     onChange={(e) =>
@@ -1244,8 +1479,12 @@ const CghsRateManagementV2 = () => {
 
                                   {editModeRaw ? (
                                     <textarea
+                                      aria-label="Edit RAW text"
                                       rows={2}
-                                      className="mt-2 w-full border rounded p-2 text-xs"
+                                      className={
+                                        ADMIN_INPUT +
+                                        " mt-2 w-full border rounded p-2 text-xs leading-6"
+                                      }
                                       placeholder="Edit RAW text"
                                       value={raw}
                                       onChange={(e) =>
@@ -1273,7 +1512,7 @@ const CghsRateManagementV2 = () => {
                   </div>
 
                   {!canEditSelected ? (
-                    <div className="mt-3 text-xs text-gray-600">
+                    <div className="mt-3 text-xs text-slate-600">
                       Editing disabled because RateSet status is{" "}
                       <b>{selectedRateSet.status}</b>.
                     </div>
@@ -1281,10 +1520,10 @@ const CghsRateManagementV2 = () => {
                 </>
               )}
             </div>
-          </div>
-        </div>
-      )}
-    </div>
+          </AdminDialog>
+        )}
+      </div>
+    </AdminFeedbackContext.Provider>
   );
 };
 

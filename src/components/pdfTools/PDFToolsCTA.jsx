@@ -9,9 +9,9 @@ export default function PDFToolsCTA() {
           <ShieldCheck className="h-6 w-6" aria-hidden="true" />
         </div>
         <div className="flex-1 ">
-          <h1 className="text-lg sm:text-xl font-semibold tracking-tight">
+          <h2 className="text-lg sm:text-xl font-semibold tracking-tight">
             Secure, Private &amp; Offline – PDF Tools You Can Trust
-          </h1>
+          </h2>
           <p className="mt-1 text-sm text-gray-600">
             Designed for Government servants handling sensitive documents.
             Unlike typical online tools,
@@ -19,7 +19,7 @@ export default function PDFToolsCTA() {
               {" "}
               all actions run entirely in your browser
             </span>{" "}
-            — no uploads, no server storage, no tracking.
+            — no document uploads or server-side document storage.
           </p>
 
           <ul className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-sm">
@@ -32,22 +32,23 @@ export default function PDFToolsCTA() {
             <li className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
               🛡️
               <span>
-                <span className="font-medium">Data confidentiality:</span> Safe
-                for sensitive files.
+                <span className="font-medium">Data confidentiality:</span> Files
+                stay on your device.
               </span>
             </li>
             <li className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
               📴
               <span>
-                <span className="font-medium">Works offline:</span> Disconnect
-                and continue seamlessly.
+                <span className="font-medium">Works offline:</span> Available
+                after the required tool files have loaded.
               </span>
             </li>
           </ul>
 
           <div className="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <p className="text-xs md:text-sm text-gray-500">
-              Your documents stay where they belong — with you.
+              Document processing stays on your device. Website analytics and
+              submitted feedback are separate.
             </p>
             {/* <div className="flex gap-2">
               <a

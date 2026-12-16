@@ -1,3 +1,4 @@
+import { pageFrame } from "./components/layout/pageFrame";
 import { SESSION_CHANGED, currentToken, readSession } from "./auth/session";
 import TrialEnded from "./pages/TrialEnded";
 import { SERVER_ORIGIN } from "./util/serverConfig.js";
@@ -7,7 +8,7 @@ import { SERVER_ORIGIN } from "./util/serverConfig.js";
 on FrontEnd - App.jsx (add the Route and edit userStats), 
 Make a file with the topic to show on the Route created above. 
 In the Tabs file, the topic Name should match the dbTitle. 
-Maps the Name and DbTitle in TopicHeading.jsx
+The quiz page passes the display title and database topic name to Tabs.jsx
 Update the userStat in the App.jsx as well
 
 On server-
@@ -29,17 +30,17 @@ import AuthExpiryHandler from "./components/AuthExpiryHandler";
 import Login from "./components/Login";
 import Register from "./pages/Register";
 import Pension from "./pages/quiz/Pension";
-import SignInChip from "./components/SignInChip";
+
 
 import Home from "./pages/Home";
-import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
-import Logo from "./components/Logo";
-import NavBar from "./components/NavBar";
-import SideBar from "./components/SideBar";
+
+
+import SiteShell from "./components/navigation/SiteShell";
+import SettingsPage from "./pages/settings/SettingsPage";
 import Subscribe from "./pages/Subscribe";
 import SampleQuiz from "./pages/quiz/SampleQuiz";
-import StickyMiniToolbar from "./components/StickyMiniToolbar";
+
 import Constitution from "./pages/quiz/Constitution";
 import Conduct from "./pages/quiz/Conduct";
 import RTI from "./pages/quiz/RTI";
@@ -68,10 +69,12 @@ import EmailOtpReset from "./pages/EmailOtpReset";
 import CurrentAffairs from "./pages/currentAffairs/CurrentAffairs";
 
 import AdminDashboard from "./pages/Admin/AdminDashboard";
+import { canUseMockReview } from "./pages/mockTests/mockReviewAccess";
 const PibImport = lazy(() => import("./pages/Admin/pib/PibImport"));
 const UserManagement = lazy(() => import("./pages/Admin/UserManagement"));
 const MCQManagement = lazy(() => import("./pages/Admin/MCQ_Management"));
 const RevenueManagement = lazy(() => import("./pages/Admin/RevenueManagement"));
+const LdceCalendar = lazy(() => import("./pages/Admin/LdceCalendar"));
 const AobrManagement = lazy(() => import("./pages/Admin/AobrManagement"));
 const FeedbackManagement = lazy(
   () => import("./pages/Admin/QuestionFeedbackManagement"),
@@ -107,13 +110,14 @@ const ExcelUtilityRoutes = lazy(
   () => import("./pages/Tools/excelUtility/ExcelUtilityRoutes"),
 );
 
-import { FiMenu } from "react-icons/fi";
+
 
 import AdminPage from "./pages/Admin";
 import Unauthorized from "./pages/Unauthorized";
 import NotLoggedIn from "./pages/NotLoggedIn";
 import TokenExpired from "./pages/TokenExpired";
 import FAQPage from "./pages/FAQPage";
+import TermsPage from "./pages/TermsPage";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import FRPage from "./pages/quiz/FR";
 
@@ -126,7 +130,8 @@ import NpsEstimator from "./pages/Tools/NpsEstimator";
 import PublicResources from "./pages/PublicResources";
 import ResourceDetail from "./pages/ResourceDetail";
 import PrintEstimate from "./pages/Tools/PrintEstimate";
-import PDFUtility from "./pages/Tools/PDFUtility";
+import PdfLoadBoundary from "./components/common/PdfLoadBoundary";
+const PDFUtility = lazy(() => import("./pages/Tools/PDFUtility"));
 import TaskTrackerHome from "./pages/Tools/taskTracker/TaskTrackerHome";
 import ShareTaskView from "./pages/Tools/taskTracker/TaskShareView";
 
@@ -223,21 +228,19 @@ const DEFAULT_USER_STATS = {
 };
 
 const App = () => {
-  const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState("");
   const [isPaymentMade, setIsPaymentMade] = useState(false);
   const [userType, setUserType] = useState("ordinary");
-  const [userStats, setUserStats] = useState(DEFAULT_USER_STATS);
+  const [quizStats, setQuizStats] = useState({ owner: "", status: "idle", data: DEFAULT_USER_STATS });
   const [authReady, setAuthReady] = useState(false);
   const [userId, setUserId] = useState("");
+  const currentStats = quizStats.owner === userId ? quizStats : { status: "idle", data: DEFAULT_USER_STATS };
+  const userStats = currentStats.data;
+  const statsRequest = useRef(null);
   const [access, setAccess] = useState({tier:"resolving"});
   const accessRequest = useRef(null);
   const lastAccess = useRef({token:null, time:0});
-
-  const toggleSidebar = useCallback(() => {
-    setSidebarOpen((prev) => !prev);
-  }, []);
 
   const resetSessionState = useCallback(() => {
     setIsLoggedIn(false);
@@ -245,7 +248,7 @@ const App = () => {
     setIsPaymentMade(false);
     setUserId("");
     setUserType("ordinary");
-    setUserStats(DEFAULT_USER_STATS);
+    setQuizStats({ owner: "", status: "idle", data: DEFAULT_USER_STATS });
     setAccess({tier:"guest"});
     lastAccess.current = {token:null,time:0};
   }, []);
@@ -319,24 +322,38 @@ const App = () => {
     setAccess(previous => ({...previous,tier:"trial_expired"}));
   }, []);
 
-  const fetchUserStats = useCallback(async () => {
-    const token = localStorage.getItem("jwtToken");
-    if (!token || !isLoggedIn) return;
-
-    try {
-      const response = await axios.get(`${BASE_URL}/quiz/getUserStats`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+  const fetchUserStats = useCallback(() => {
+    const token = currentToken();
+    if (!userId || readSession(token)?.userId !== userId) return null;
+    if (statsRequest.current?.token === token) return statsRequest.current.promise;
+    setQuizStats(previous => ({
+      owner: userId, status: "loading",
+      data: previous.owner === userId ? previous.data : DEFAULT_USER_STATS,
+      summary: previous.owner === userId ? previous.summary : null,
+    }));
+    const promise = axios.get(BASE_URL + "/auth/study-dashboard", { headers: { Authorization: "Bearer " + token } })
+      .then(({ data: summary }) => {
+        if (currentToken() !== token) return null;
+        if (!Array.isArray(summary?.unavailable)) throw new Error("Unexpected dashboard response");
+        const { topicStats } = summary;
+        const validTopicStats = ["paperI", "paperII"].every(paper =>
+          Array.isArray(topicStats?.[paper]) && topicStats[paper].length >= DEFAULT_USER_STATS[paper].length);
+        setQuizStats({
+          owner: userId, status: "ready", data: validTopicStats ? topicStats : DEFAULT_USER_STATS,
+          summary: { ...summary, topicStats: validTopicStats },
+        });
+        return validTopicStats ? topicStats : null;
+      })
+      .catch(() => {
+        if (currentToken() === token) setQuizStats(previous => ({ ...previous, status: "error" }));
+        return null;
+      })
+      .finally(() => {
+        if (statsRequest.current?.token === token) statsRequest.current = null;
       });
-
-      if (currentToken() === token) setUserStats(response.data || DEFAULT_USER_STATS);
-    } catch (err) {
-      console.error("Failed to fetch user stats", err);
-
-      // The shared interceptor handles only failures belonging to the current session.
-    }
-  }, [isLoggedIn]);
+    statsRequest.current = { token, promise };
+    return promise;
+  }, [userId]);
 
   const accessStatus =
     String(userType).toLowerCase() === "admin"
@@ -352,43 +369,22 @@ const App = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <div className="flex flex-col min-h-screen mx-auto overflow-hidden">
-        <nav className="bg-customBlue p-4">
-          <div className="container mx-auto md:w-11/12 flex justify-between items-center">
-            <div className="z-40 flex items-center space-x-4">
-              <Logo />
-              <NavBar />
-            </div>
-
-            <div className="flex items-center gap-3">
-              {!isLoggedIn ? <SignInChip /> : null}
-
-              <button
-                className="text-white lg:hidden md:hidden"
-                onClick={toggleSidebar}
-                aria-label="Open menu"
-                title="Menu"
-              >
-                <FiMenu size={24} />
-              </button>
-            </div>
-          </div>
-        </nav>
-
+      <SiteShell
+        isLoggedIn={isLoggedIn}
+        username={username}
+        accessStatus={accessStatus}
+        verifyToken={verifyClientToken}
+      >
         <ToastContainer position="bottom-center" />
-
-        <StickyMiniToolbar
-          isLoggedIn={isLoggedIn}
-          username={username}
-          accessStatus={accessStatus}
-          isPaymentMade={isPaymentMade}
-          verifyClientToken={verifyClientToken}
-        />
 
         <AuthExpiryHandler access={access} refreshAccess={refreshAccess} onTrialEnded={onTrialEnded} verifySession={verifyClientToken} />
 
-        <div className="flex-grow min-h-screen">
+        <div className="min-w-0">
           <Routes>
+            <Route path="/settings" element={
+              <SettingsPage isLoggedIn={isLoggedIn} access={access} onRefreshAccess={refreshAccess}
+                studyStats={currentStats} fetchUserStats={fetchUserStats} />
+            } />
             <Route path="/admin/addMDO" element={<AddMDO />} />
 
             <Route
@@ -400,19 +396,20 @@ const App = () => {
                   isLoggedIn={isLoggedIn}
                   username={username}
                   userId={userId}
-                  isPaymentMade={isPaymentMade}
                   fetchUserStats={fetchUserStats}
                   userStats={userStats}
-                  setUserStats={setUserStats}
+                  userStatsStatus={currentStats.status}
+                  studySummary={currentStats.summary}
                 />
               }
             />
 
             <Route path="/register" element={<Register />} />
             <Route path="/reset-password" element={<EmailOtpReset />} />
-            <Route path="/subscribe" element={<Subscribe />} />
+            <Route path="/subscribe" element={<Subscribe key={userId || "guest"} isLoggedIn={isLoggedIn} accessTier={access.tier} isAdmin={accessStatus === "admin"} refreshAccess={refreshAccess} />} />
             <Route path="/FAQs" element={<FAQPage />} />
             <Route path="/about" element={<About />} />
+            <Route path="/terms" element={<TermsPage />} />
             <Route path="/PrivacyPolicy" element={<PrivacyPolicy />} />
             <Route
               path="/login"
@@ -638,8 +635,8 @@ const App = () => {
             <Route
               path="/mock-tests/*"
               element={
-                <Suspense fallback={<div className="p-6">Loading…</div>}>
-                  <MockPublicRoutes />
+                <Suspense fallback={<div className={pageFrame + " py-6"}>Loading…</div>}>
+                  <MockPublicRoutes canReview={isLoggedIn && canUseMockReview(access)} />
                 </Suspense>
               }
             />
@@ -659,6 +656,14 @@ const App = () => {
                 element={
                   <Suspense fallback={<div className="p-6">Loading…</div>}>
                     <MCQManagement />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="ldce-cycles"
+                element={
+                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                    <LdceCalendar />
                   </Suspense>
                 }
               />
@@ -781,7 +786,7 @@ const App = () => {
               element={<ResourceDetail />}
             />
             <Route path="/print-estimate" element={<PrintEstimate />} />
-            <Route path="/pages/public/pdf-utility" element={<PDFUtility />} />
+            <Route path="/pages/public/pdf-utility" element={<PdfLoadBoundary><Suspense fallback={<p role="status" className={pageFrame + " py-4 text-sm text-slate-500"}>Loading PDF tools…</p>}><PDFUtility /></Suspense></PdfLoadBoundary>} />
             <Route
               path="/pages/tools/task-tracker"
               element={<TaskTrackerHome />}
@@ -838,15 +843,7 @@ const App = () => {
         </div>
 
         <InstallAppButton />
-        <Footer />
-      </div>
-
-      <SideBar
-        isSidebarOpen={isSidebarOpen}
-        toggleSidebar={toggleSidebar}
-        isLoggedIn={isLoggedIn}
-        verifyToken={verifyClientToken}
-      />
+      </SiteShell>
     </BrowserRouter>
   );
 };
