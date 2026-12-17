@@ -1,3 +1,4 @@
+import Loading from "../Loading";
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { ArrowRight, Bookmark, BookOpen, CalendarDays } from "lucide-react";
@@ -70,7 +71,7 @@ function ReadingOverview({ userId, token }) {
           </HomeLink>
         </div>
       )}
-      {!last && loading && <p role="status" className="text-sm text-us27-muted">Checking your reading position…</p>}
+      {!last && loading && <Loading label="Checking your reading position…" variant="inline" />}
       <div className="flex min-w-0 flex-wrap gap-2">
         <HomeLink to={currentAffairs + "?view=latest"} variant={last ? "secondary" : "primary"} className={action}>
           <CalendarDays className={icon} aria-hidden="true" /> Browse latest
@@ -86,7 +87,7 @@ function ReadingOverview({ userId, token }) {
 export default function DashboardReading({ userId, hasAccess, checkingAccess }) {
   if (!hasAccess) {
     return checkingAccess
-      ? <p role="status" className="text-sm text-us27-muted">Checking study access…</p>
+      ? <Loading label="Checking study access…" variant="inline" />
       : <PlanPrompt>Current Affairs is included with Complete Preparation and approved trials.</PlanPrompt>;
   }
   const token = currentToken();

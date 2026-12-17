@@ -1,11 +1,12 @@
+import Loading from "../Loading";
 import PropTypes from "prop-types";
 import { FiAlertCircle, FiList, FiShuffle } from "react-icons/fi";
 import { HomeButton } from "../homepage/HomeControls";
 
 export function QuizSkeleton() {
   return (
-    <div role="status" className="min-w-0 rounded-xl bg-slate-50 p-3 sm:p-5">
-      <p className="mb-3 text-sm font-medium text-us27-muted">Loading questions…</p>
+    <div className="min-w-0 rounded-xl bg-slate-50 p-3 sm:p-5">
+      <Loading label="Loading questions…" variant="inline" />
       <div aria-hidden="true" className="space-y-2 motion-safe:animate-pulse">
         <div className="mb-3 h-4 w-3/4 rounded bg-slate-200" />
         {[1, 2, 3, 4].map(index => (

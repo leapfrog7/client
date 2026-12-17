@@ -1,16 +1,12 @@
 import { useSyncExternalStore } from "react";
 import {
+  STUDY_TEXT_OPTIONS,
   getStudyTextPreference,
   getDefaultStudyTextPreference,
   setStudyTextSize,
   subscribeStudyTextSize,
 } from "../../util/studyTextPreference";
 import SettingsSection from "./SettingsSection";
-const choices = [
-  { value: "default", label: "Default" },
-  { value: "larger", label: "Larger" },
-  { value: "largest", label: "Largest" },
-];
 export default function ReadingPreferences() {
   const preference = useSyncExternalStore(
     subscribeStudyTextSize,
@@ -27,14 +23,14 @@ export default function ReadingPreferences() {
         <legend className="mb-2 text-sm font-medium text-slate-800">
           Study text size
         </legend>
-        <div className="grid grid-cols-3 gap-2">
-          {choices.map(({ value, label }) => (
+        <div className="grid grid-cols-2 gap-2 min-[416px]:grid-cols-4 md:grid-cols-2 lg:grid-cols-4">
+          {STUDY_TEXT_OPTIONS.map(({ value, label }) => (
             <label
               key={value}
               className={
-                "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-2 py-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-indigo-600 focus-within:ring-offset-2 " +
+                "relative flex min-h-11 cursor-pointer items-center justify-center min-w-0 rounded-lg border px-1.5 py-2 text-center text-sm font-semibold [overflow-wrap:anywhere] focus-within:ring-2 focus-within:ring-us27-brand focus-within:ring-offset-2 " +
                 (preference.size === value
-                  ? "border-indigo-600 bg-indigo-50 text-indigo-800"
+                  ? "border-us27-brand bg-us27-brand text-white"
                   : "border-slate-200 text-slate-600 hover:bg-slate-50")
               }
             >
@@ -51,6 +47,9 @@ export default function ReadingPreferences() {
           ))}
         </div>
       </fieldset>
+      <p className="mt-2 text-sm leading-5 text-us27-muted">
+        Small uses tighter spacing for answers and articles.
+      </p>
       <div
         className="mt-4 min-w-0 rounded-xl bg-slate-50 p-4"
         aria-label="Text size preview"
@@ -59,8 +58,7 @@ export default function ReadingPreferences() {
           Preview
         </p>
         <p className="study-copy text-base leading-7 text-slate-800">
-          Read comfortably and focus on the question.{" "}
-          <strong>Important details</strong> scale with your chosen text size.
+          Which part of the Constitution deals with <strong>Fundamental Rights</strong>?
         </p>
       </div>
       <p
@@ -72,7 +70,7 @@ export default function ReadingPreferences() {
         }
       >
         {preference.persistent
-          ? "Saved on this device, in this browser. This text-size preference is not synced to your account."
+          ? "Saved in this browser on this device only."
           : "Applied for this tab. Browser storage is unavailable, so this choice may not survive a reload."}
       </p>
       <button

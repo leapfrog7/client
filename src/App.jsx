@@ -1,4 +1,4 @@
-import { pageFrame } from "./components/layout/pageFrame";
+import Loading from "./components/Loading";
 import { SESSION_CHANGED, currentToken, readSession } from "./auth/session";
 import TrialEnded from "./pages/TrialEnded";
 import { SERVER_ORIGIN } from "./util/serverConfig.js";
@@ -635,18 +635,18 @@ const App = () => {
             <Route
               path="/mock-tests/*"
               element={
-                <Suspense fallback={<div className={pageFrame + " py-6"}>Loading…</div>}>
+                <Suspense fallback={<Loading label="Loading mock tests…" />}>
                   <MockPublicRoutes canReview={isLoggedIn && canUseMockReview(access)} />
                 </Suspense>
               }
             />
 
             <Route path="/adminDashboard" element={<AdminDashboard />}>
-              <Route path="pib" element={<Suspense fallback={<div className="p-6">Loading...</div>}><PibImport /></Suspense>} />
+              <Route path="pib" element={<Suspense fallback={<Loading label="Loading admin tools…" />}><PibImport /></Suspense>} />
               <Route
                 path="users"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <UserManagement />
                   </Suspense>
                 }
@@ -654,7 +654,7 @@ const App = () => {
               <Route
                 path="mcqs"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <MCQManagement />
                   </Suspense>
                 }
@@ -662,7 +662,7 @@ const App = () => {
               <Route
                 path="ldce-cycles"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <LdceCalendar />
                   </Suspense>
                 }
@@ -670,7 +670,7 @@ const App = () => {
               <Route
                 path="revenue"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <RevenueManagement />
                   </Suspense>
                 }
@@ -678,7 +678,7 @@ const App = () => {
               <Route
                 path="aobr"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <AobrManagement />
                   </Suspense>
                 }
@@ -686,7 +686,7 @@ const App = () => {
               <Route
                 path="prevYear"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <PrevYear />
                   </Suspense>
                 }
@@ -695,7 +695,7 @@ const App = () => {
               <Route
                 path="mocks/*"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <AdminMockRoutes />
                   </Suspense>
                 }
@@ -704,7 +704,7 @@ const App = () => {
               <Route
                 path="feedbackMgmt"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <FeedbackManagement />
                   </Suspense>
                 }
@@ -712,7 +712,7 @@ const App = () => {
               <Route
                 path="generalFeedback"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <GeneralFeedbackManagement />
                   </Suspense>
                 }
@@ -720,7 +720,7 @@ const App = () => {
               <Route
                 path="cghs"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <CghsUnitManagement />
                   </Suspense>
                 }
@@ -728,7 +728,7 @@ const App = () => {
               <Route
                 path="cghs-rates"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <CghsRateManagement />
                   </Suspense>
                 }
@@ -736,7 +736,7 @@ const App = () => {
               <Route
                 path="resourceMgmt"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <ResourceManagement />
                   </Suspense>
                 }
@@ -744,7 +744,7 @@ const App = () => {
               <Route
                 path="resourceMgmt/:slug/sections"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <SectionEditor />
                   </Suspense>
                 }
@@ -752,7 +752,7 @@ const App = () => {
               <Route
                 path="ideasMgmt"
                 element={
-                  <Suspense fallback={<div className="p-6">Loading…</div>}>
+                  <Suspense fallback={<Loading label="Loading admin tools…" />}>
                     <IdeaManagement />
                   </Suspense>
                 }
@@ -786,7 +786,7 @@ const App = () => {
               element={<ResourceDetail />}
             />
             <Route path="/print-estimate" element={<PrintEstimate />} />
-            <Route path="/pages/public/pdf-utility" element={<PdfLoadBoundary><Suspense fallback={<p role="status" className={pageFrame + " py-4 text-sm text-slate-500"}>Loading PDF tools…</p>}><PDFUtility /></Suspense></PdfLoadBoundary>} />
+            <Route path="/pages/public/pdf-utility" element={<PdfLoadBoundary><Suspense fallback={<Loading label="Loading PDF tools…" />}><PDFUtility /></Suspense></PdfLoadBoundary>} />
             <Route
               path="/pages/tools/task-tracker"
               element={<TaskTrackerHome />}
@@ -799,27 +799,7 @@ const App = () => {
             <Route
               path="/pages/tools/drafting/*"
               element={
-                <Suspense
-                  fallback={
-                    <div className="p-6 max-w-sm w-full mx-auto">
-                      <div className="animate-pulse flex space-x-4">
-                        <div className="flex-1 space-y-4 py-1">
-                          <div className="h-2 bg-slate-200 rounded w-3/4"></div>
-                          <div className="space-y-3">
-                            <div className="grid grid-cols-3 gap-4">
-                              <div className="h-2 bg-slate-200 rounded col-span-2"></div>
-                              <div className="h-2 bg-slate-200 rounded col-span-1"></div>
-                            </div>
-                            <div className="h-2 bg-slate-200 rounded"></div>
-                          </div>
-                          <div className="text-blue-600 text-sm font-bold mt-4">
-                            Initializing Drafting Engine...
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  }
-                >
+                <Suspense fallback={<Loading label="Loading Drafting Studio…" />}>
                   <DraftingRoutes />
                 </Suspense>
               }
@@ -828,13 +808,7 @@ const App = () => {
             <Route
               path="/pages/tools/excel-utility/*"
               element={
-                <Suspense
-                  fallback={
-                    <div className="p-6 text-sm font-semibold text-blue-700">
-                      Initializing Excel Utility...
-                    </div>
-                  }
-                >
+                <Suspense fallback={<Loading label="Loading Excel tools…" />}>
                   <ExcelUtilityRoutes />
                 </Suspense>
               }

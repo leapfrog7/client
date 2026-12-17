@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { pageFrame } from "../../components/layout/pageFrame";
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
@@ -45,7 +46,7 @@ function ParticipantAttemptResult({ attemptId, canReview }) {
           <HomeButton onClick={refresh} disabled={loading}>Retry loading result</HomeButton>
         </div>
       )}
-      {!result && loading && <p role="status" className="rounded-lg bg-slate-50 p-3 text-us27-muted">Loading result…</p>}
+      {!result && loading && <Loading label="Loading result…" />}
       {result && !result.isFinal && (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5 rounded-lg bg-slate-50 p-3 text-us27-muted">
           <p role="status">{result.submissionPending ? "Time is up. Waiting for submission confirmation." : "Your attempt is still in progress."}</p>

@@ -1,3 +1,4 @@
+import Loading from "../../../../components/Loading";
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { ArrowRight, Play } from "lucide-react";
@@ -32,7 +33,7 @@ function HistoryPage({ kind, paperType, topic, onOpen, refresh = 0 }) {
     <section id="pyq-attempt-history" tabIndex={-1} aria-labelledby="pyq-attempt-history-title"
       className="min-w-0 scroll-mt-8 rounded-md border-t border-us27-line pt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-us27-brand">
       <h2 id="pyq-attempt-history-title" className="text-lg font-semibold text-us27-brand sm:text-xl">My PYQ attempts</h2>
-      {loading && <p role="status" className="py-3 text-sm text-us27-muted">Loading saved attempts…</p>}
+      {loading && <Loading label="Loading saved attempts…" variant="inline" />}
       {error && (
         <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-red-800">
           <p>{error}</p>

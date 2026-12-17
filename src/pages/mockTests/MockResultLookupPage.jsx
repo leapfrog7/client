@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { pageFrame } from "../../components/layout/pageFrame";
 import { useEffect, useState } from "react";
 import { FiArrowLeft } from "react-icons/fi";
@@ -32,7 +33,7 @@ function ParticipantResults() {
       </div>
     );
   }
-  if (!results) return <p role="status" className="text-us27-muted">Loading results…</p>;
+  if (!results) return <Loading label="Loading results…" />;
   return <MockResultHistory results={results} />;
 }
 

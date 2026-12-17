@@ -1,3 +1,4 @@
+import Loading from "../Loading";
 import PropTypes from "prop-types";
 import { ArrowRight, ClipboardPenLine, ListFilter } from "lucide-react";
 import { HomeButton, HomeLink } from "../homepage/HomeControls";
@@ -37,7 +38,7 @@ export default function PyqArea({ hasAccess, checkingAccess, savedSummary, avail
 
   return (
     <div className="min-w-0 space-y-4 text-sm sm:space-y-5 sm:text-base">
-      {checkingAccess ? <p role="status" className="text-us27-muted">Checking study access…</p> : hasAccess ? (
+      {checkingAccess ? <Loading label="Checking study access…" variant="inline" /> : hasAccess ? (
         <>
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
             <FullPyqProgress papers={visible ?? []} />
@@ -47,7 +48,7 @@ export default function PyqArea({ hasAccess, checkingAccess, savedSummary, avail
             <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-red-800">
               <p>{error}</p><HomeButton onClick={retry}>Retry papers</HomeButton>
             </div>
-          ) : !visible ? <p role="status" className="text-us27-muted">Loading full papers…</p> :
+          ) : !visible ? <Loading label="Loading full papers…" variant="papers" /> :
             visible.length ? (
               <>
                 {openError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{openError}</p>}

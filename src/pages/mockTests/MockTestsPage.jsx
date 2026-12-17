@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { pageFrame } from "../../components/layout/pageFrame";
 import PropTypes from "prop-types";
 import { FiClipboard, FiFileText, FiRefreshCw } from "react-icons/fi";
@@ -37,7 +38,7 @@ export default function MockTestsPage({ canReview }) {
           {response ? "Could not refresh the test list. " : ""}{error}
         </p>
       )}
-      {!response && !error && <p role="status" className="text-us27-muted">Loading mock tests…</p>}
+      {!response && !error && <Loading label="Loading mock tests…" />}
       {response && <PublishedMockList tests={tests} canReview={canReview} />}
       {response && !canReview && tests.some(test => test.computedStatus === "closed") && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 p-3">

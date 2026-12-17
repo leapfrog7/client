@@ -1,62 +1,74 @@
+import { CalendarDays } from "lucide-react";
 import PropTypes from "prop-types";
-import { Play } from "lucide-react";
+import PaperActions from "./PaperActions";
 import { action, focus } from "../../../../components/navigation/ui";
 import { formatRemainingTimeCompact } from "../utils/time";
 
-const primary = action + " " + focus + " bg-us27-brand text-white hover:bg-us27-brand/90 disabled:opacity-60 sm:text-sm";
-const secondary = action + " " + focus + " bg-slate-100 text-us27-brand hover:bg-slate-200 disabled:opacity-60 sm:text-sm";
 const select = "mt-1 block min-h-11 w-full rounded-md border border-us27-line bg-white px-2 py-1.5 text-sm font-medium text-us27-brand " + focus;
 
-function PaperRow({ paper, pendingLabel, onStart, onResume, onViewResult, onResetTimer }) {
+function PaperRow({ paper, pending, onStart, onResume, onViewResult, onResetTimer }) {
   const saved = paper.sessionStatus === "in_progress";
   const label = paper.year + " · " + paper.paperType;
-  const showPrimary = saved || !paper.isHidden;
+  const status = saved ? "In progress" : paper.hasLatestResult ? "Completed" : "Not started";
+  const color = saved ? "text-amber-800" : paper.hasLatestResult ? "text-emerald-800" : "text-us27-muted";
   return (
-    <li className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5 sm:gap-x-4">
-      <div className="min-w-0">
-        <h3 className="break-words text-base font-semibold leading-tight text-us27-brand">{label}</h3>
-        {saved && (
-          <p className="mt-1 text-sm leading-snug text-us27-muted">
-            In progress{paper.remainingTime != null && " · " + formatRemainingTimeCompact(paper.remainingTime) + " left"}
-          </p>
-        )}
+    <li className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2 py-2.5 md:grid md:gap-3 md:px-3 md:py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-5">
+      <div className="min-w-0 md:flex md:flex-wrap md:items-baseline md:gap-x-5">
+        <h4 className="text-sm font-semibold text-us27-brand sm:text-base md:min-w-24">
+          <span className="sr-only">{paper.year} · </span>{paper.paperType}
+        </h4>
+        <p className={"text-xs font-medium tabular-nums sm:text-sm " + color}>
+          {status}
+          {saved && paper.remainingTime != null && (
+            <span className="block md:inline">
+              <span className="hidden md:inline"> · </span>{formatRemainingTimeCompact(paper.remainingTime)} left
+            </span>
+          )}
+        </p>
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
-        {showPrimary && (
-          <button type="button" onClick={() => saved ? onResume(paper) : onStart(paper)} className={primary}>
-            <Play aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {pendingLabel || (saved ? "Resume paper" : paper.hasLatestResult ? "Retake paper" : "Start paper")}
-            <span className="sr-only"> {label}</span>
-          </button>
-        )}
-        {paper.hasLatestResult && (
-          <button type="button" onClick={() => onViewResult(paper)} className={secondary}>
-            Last score<span className="sr-only"> {label}</span>
-          </button>
-        )}
-        {saved && !paper.isHidden && (
-          <button type="button"
-            className={action + " " + focus + " text-us27-muted hover:bg-slate-100 sm:text-sm"}
-            onClick={() => {
-              if (window.confirm("Reset the unfinished attempt for " + label + "? Submitted results will be kept.")) {
-                onResetTimer(paper._id);
-              }
-            }}>
-            Reset attempt<span className="sr-only"> {label}</span>
-          </button>
-        )}
-      </div>
+      <PaperActions paper={paper} suffix={" " + label} opening={pending?.operation === "open"}
+        resetting={pending?.operation === "reset"} onOpen={() => saved ? onResume(paper) : onStart(paper)}
+        onReview={() => onViewResult(paper)}
+        onReset={() => {
+          if (window.confirm("Reset the unfinished attempt for " + label + "? Submitted results will be kept.")) {
+            onResetTimer(paper._id);
+          }
+        }} />
     </li>
   );
 }
 
+const pendingType = PropTypes.shape({ id: PropTypes.string.isRequired, operation: PropTypes.oneOf(["open", "reset"]).isRequired });
 const rowProps = {
   onStart: PropTypes.func.isRequired,
   onResume: PropTypes.func.isRequired,
   onResetTimer: PropTypes.func.isRequired,
   onViewResult: PropTypes.func.isRequired,
 };
-PaperRow.propTypes = { ...rowProps, paper: PropTypes.object.isRequired, pendingLabel: PropTypes.string };
+PaperRow.propTypes = { ...rowProps, paper: PropTypes.object.isRequired, pending: pendingType };
+
+function PapersByYear({ papers, renderRow }) {
+  const groups = new Map();
+  for (const paper of papers) {
+    if (!groups.has(paper.year)) groups.set(paper.year, []);
+    groups.get(paper.year).push(paper);
+  }
+  return (
+    <div className="mt-2 space-y-3">
+      {Array.from(groups, ([year, items]) => (
+        <section key={year} aria-label={"Exam year " + year}>
+          <h3 className="flex items-center gap-2 rounded-md border-l-4 border-us27-accent bg-us27-accent/20 px-2 py-1.5 text-base font-bold tabular-nums text-us27-brand sm:text-lg">
+            <CalendarDays size={16} aria-hidden="true" />
+            {year}
+          </h3>
+          <ul className="divide-y divide-slate-200">{items.map(renderRow)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+PapersByYear.propTypes = { papers: PropTypes.array.isRequired, renderRow: PropTypes.func.isRequired };
 
 export default function PaperBrowser({ papers, pending, filters, onFilter, ...handlers }) {
   const { year, paperType } = filters;
@@ -69,7 +81,7 @@ export default function PaperBrowser({ papers, pending, filters, onFilter, ...ha
   const matching = visible.filter(paper =>
     (!selectedYear || paper.year === selectedYear) && (!selectedType || paper.paperType === selectedType)
   );
-  const row = paper => <PaperRow key={paper._id} paper={paper} pendingLabel={paper._id === pending?.id ? pending.label : ""} {...handlers} />;
+  const row = paper => <PaperRow key={paper._id} paper={paper} pending={paper._id === pending?.id ? pending : null} {...handlers} />;
 
   return (
     <div className="min-w-0 space-y-4">
@@ -91,7 +103,7 @@ export default function PaperBrowser({ papers, pending, filters, onFilter, ...ha
       </div>
 
       <section aria-label="Available papers">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-us27-line pb-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
           <p role="status" className="text-sm font-semibold text-us27-muted">
             {matching.length === visible.length
               ? visible.length + (visible.length === 1 ? " paper available" : " papers available")
@@ -104,7 +116,7 @@ export default function PaperBrowser({ papers, pending, filters, onFilter, ...ha
             </button>
           )}
         </div>
-        {matching.length > 0 ? <ul className="divide-y divide-slate-200">{matching.map(row)}</ul> : (
+        {matching.length > 0 ? <PapersByYear papers={matching} renderRow={row} /> : (
           <p className="py-4 text-sm text-us27-muted">
             {visible.length ? "No papers match these filters. Try another year or paper." : "No papers are available to start."}
           </p>
@@ -115,14 +127,14 @@ export default function PaperBrowser({ papers, pending, filters, onFilter, ...ha
         <section aria-labelledby="pyq-saved-papers" className="border-t border-us27-line pt-4">
           <h2 id="pyq-saved-papers" className="text-lg font-semibold text-us27-brand">Saved work from unavailable papers</h2>
           <p className="mt-1 text-sm text-us27-muted">Resume an unfinished attempt or open a saved result.</p>
-          <ul className="divide-y divide-slate-200">{savedHidden.map(row)}</ul>
+          <PapersByYear papers={savedHidden} renderRow={row} />
         </section>
       )}
     </div>
   );
 }
 
-PaperBrowser.propTypes = { ...rowProps, papers: PropTypes.array.isRequired, pending: PropTypes.shape({ id: PropTypes.string.isRequired, label: PropTypes.string.isRequired }),
+PaperBrowser.propTypes = { ...rowProps, papers: PropTypes.array.isRequired, pending: pendingType,
   filters: PropTypes.shape({ year: PropTypes.string.isRequired, paperType: PropTypes.string.isRequired }).isRequired,
   onFilter: PropTypes.func.isRequired,
 };

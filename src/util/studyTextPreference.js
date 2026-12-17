@@ -1,6 +1,12 @@
 import { STUDY_TYPOGRAPHY_CLASSES } from "./studyTypography.js";
 export const STUDY_TEXT_KEY = "undersigned:study-text:v1";
-export const STUDY_TEXT_SIZES = ["default", "larger", "largest"];
+export const STUDY_TEXT_OPTIONS = [
+  { value: "small", label: "Small" },
+  { value: "default", label: "Default" },
+  { value: "larger", label: "Larger" },
+  { value: "largest", label: "Largest" },
+];
+export const STUDY_TEXT_SIZES = STUDY_TEXT_OPTIONS.map(({ value }) => value);
 let size = "default";
 let initialized = false;
 let persistent = true;

@@ -1,3 +1,4 @@
+import Loading from "../../components/Loading";
 import { pageFrame } from "../../components/layout/pageFrame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -122,7 +123,7 @@ function MockStartScreen({ mockTestId }) {
           {!test && <HomeLink to="/mock-tests/results" className="no-underline">View my results</HomeLink>}
         </div>
       )}
-      {!test && loading && <p role="status" className="text-us27-muted">Loading mock test…</p>}
+      {!test && loading && <Loading label="Loading mock test…" />}
       {test && (
         <div className="grid min-w-0 items-start gap-3 sm:gap-4 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-stretch lg:gap-0 lg:overflow-hidden lg:rounded-xl lg:border lg:border-us27-line lg:bg-white">
           <MockStartDetails test={test} remainingMs={remainingMs} />

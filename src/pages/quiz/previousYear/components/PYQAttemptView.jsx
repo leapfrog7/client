@@ -1,3 +1,4 @@
+import Loading from "../../../../components/Loading";
 import { pageFrame } from "../../../../components/layout/pageFrame";
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
@@ -39,7 +40,7 @@ export default function PYQAttemptView({ id, onExit, onOpen, fromSavedScores = f
     }
   }
 
-  if (loading) return <p role="status" className={pageFrame + " py-5 text-sm text-us27-muted"}>Loading saved attempt…</p>;
+  if (loading) return <Loading label="Loading saved attempt…" />;
   if (!a) return (
     <div role="alert" className={pageFrame + " space-y-3 py-5"}>
       <p>{error}</p>

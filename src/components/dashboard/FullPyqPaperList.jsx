@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
-import { ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, ChevronDown, ClipboardPenLine, FileText, RotateCcw } from "lucide-react";
+import { CalendarDays, ChevronDown, FileText } from "lucide-react";
 import PropTypes from "prop-types";
-import { HomeButton, HomeLink } from "../homepage/HomeControls";
+import PaperActions from "../../pages/quiz/previousYear/components/PaperActions";
 import { focus } from "../homepage/ui";
 import { studyLinks } from "../homepage/homeLinks";
 import { formatResultDate } from "../../pages/quiz/previousYear/utils/resultReview";
@@ -18,7 +18,6 @@ const statuses = {
   untouched: { label: "Not started", className: "bg-slate-100 text-us27-muted" },
 };
 
-const actionClass = "!gap-1.5 !px-2.5 !text-sm !no-underline";
 const isActive = paper => paper.sessionStatus === "in_progress";
 const isComplete = paper => paper.hasLatestResult;
 
@@ -47,13 +46,12 @@ function PaperRow({ paper, year, openingId, onOpen, onPerformance }) {
   const score = paper.latestResultSummary?.score;
   const date = formatResultDate(paper.latestResultSummary?.submittedAt);
   const suffix = " · " + paper.paperType + ", " + year;
-  const paperAction = active ? "Resume paper" : completed ? "Retake paper" : "Start paper";
   const resultPath = paper.latestAttemptId
     ? fullPapersPath + "?attempt=" + paper.latestAttemptId
     : fullPapersPath + "?savedResult=" + paper._id;
 
   return (
-    <li className="grid min-w-0 items-center gap-2.5 bg-white px-3 py-3.5 sm:gap-x-4 sm:px-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_min(54%,30rem)]">
+    <li className="grid min-w-0 items-center gap-2.5 bg-white px-3 py-3.5 sm:gap-x-4 sm:px-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
       <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
           <h4 className="flex min-w-0 items-start gap-2 text-sm font-semibold text-us27-brand sm:text-base">
@@ -70,33 +68,12 @@ function PaperRow({ paper, year, openingId, onOpen, onPerformance }) {
           </div>
         )}
       </div>
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 lg:grid lg:grid-cols-3">
-        {completed && !active && (
-          <HomeLink to={resultPath} variant="primary" className={actionClass}>
-            <FileText size={16} aria-hidden="true" className="shrink-0" />
-            <span>Review result<span className="sr-only">{suffix}</span></span>
-          </HomeLink>
-        )}
-        <HomeButton variant={active || !completed ? "primary" : "secondary"} className={actionClass}
-          disabled={!!openingId} onClick={() => onOpen(paper, active)}>
-          {completed && !active ? <RotateCcw size={16} aria-hidden="true" className="shrink-0" /> :
-            <ClipboardPenLine size={16} aria-hidden="true" className="shrink-0" />}
-          <span>{openingId === paper._id ? "Opening…" : paperAction}<span className="sr-only">{suffix}</span></span>
-        </HomeButton>
-        {completed && active && (
-          <HomeLink to={resultPath} variant="secondary" className={actionClass}>
-            <ArrowRight size={16} aria-hidden="true" className="shrink-0" />
-            <span>Review result<span className="sr-only">{suffix}</span></span>
-          </HomeLink>
-        )}
-        {completed && (
-          <HomeButton variant="text" aria-haspopup="dialog" className={actionClass + " lg:col-start-3"}
-            onClick={event => { event.currentTarget.focus({ preventScroll: true }); onPerformance(paper); }}>
-            <ChartNoAxesColumnIncreasing size={16} aria-hidden="true" className="shrink-0" />
-            <span>Performance<span className="sr-only">{suffix}</span></span>
-          </HomeButton>
-        )}
-      </div>
+      <PaperActions paper={paper} suffix={suffix} resultPath={resultPath}
+        locked={!!openingId} opening={openingId === paper._id} onOpen={() => onOpen(paper, active)}
+        onPerformance={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          onPerformance(paper);
+        }} />
     </li>
   );
 }

@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { FiArrowLeft, FiChevronLeft, FiChevronRight, FiClock, FiGrid, FiLogOut, FiSave } from "react-icons/fi";
 import ResponsiveDialog from "../../components/common/ResponsiveDialog";
 import { HomeButton, HomeLink } from "../../components/homepage/HomeControls";
-import LoadingState from "../../components/mocks/LoadingState";
+import Loading from "../../components/Loading";
 import StudyTextSizeControl from "../../components/study/StudyTextSizeControl";
 import { formatDuration } from "../Admin/mocks/mockFormatters";
 import MockAttemptQuestion from "./MockAttemptQuestion";
@@ -209,7 +209,6 @@ function MockAttemptPage() {
     document.addEventListener("visibilitychange", syncClock); window.addEventListener("pageshow", syncClock);
     return () => { cancelled = true; document.removeEventListener("visibilitychange", syncClock); window.removeEventListener("pageshow", syncClock); };
     // Clock synchronization must never replace unsaved answers.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attemptId, loading, questions.length, navigate]);
 
   function updateAnswer(questionId, selectedOptionIndex) {
@@ -305,7 +304,7 @@ function MockAttemptPage() {
     else await saveNow({ pause: true }).catch(() => {});
   }
 
-  if (loading) return <LoadingState message="Loading test..." />;
+  if (loading) return <Loading label="Loading your mock attempt…" />;
   if (!questions.length) {
     return (
       <main className={pageFrame + " space-y-4 py-5 text-sm text-us27-ink sm:py-8 sm:text-base"}>

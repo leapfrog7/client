@@ -1,3 +1,4 @@
+import Loading from "../Loading";
 import { useEffect, useRef } from "react";
 import { ArrowRight, FileText, ListFilter } from "lucide-react";
 import PropTypes from "prop-types";
@@ -101,7 +102,7 @@ export default function SavedPyqScores({ history, focusFromBookmark, canReview }
     <section id="pyq-scores" aria-labelledby="pyq-scores-heading" ref={anchor} tabIndex={-1}
       className="min-w-0 scroll-mt-20 space-y-2.5 rounded-md border-t border-us27-line pt-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-us27-brand">
       <h2 id="pyq-scores-heading" className="text-base font-semibold text-us27-brand sm:text-lg">Saved PYQ scores</h2>
-      {loading && <p role="status" className="text-us27-muted">Loading your scores…</p>}
+      {loading && <Loading label="Loading your scores…" variant="inline" />}
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-red-800">
           <p>{error}</p><HomeButton onClick={onRetry}>Retry scores</HomeButton>

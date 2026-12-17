@@ -1,3 +1,4 @@
+import Loading from "../Loading";
 import { useId, useState } from "react";
 import { Archive, BookOpen, CalendarClock, ChevronDown, ClipboardPenLine, FileText, Trophy } from "lucide-react";
 import PropTypes from "prop-types";
@@ -111,7 +112,7 @@ export default function DashboardMocks({ canReview }) {
           </div>
           <HomeLink to="/mock-tests/results" className={action}><FileText size={16} aria-hidden="true" className="shrink-0" /> My official results</HomeLink>
         </header>
-        {!response && !error && <p role="status" className="text-us27-muted">Loading mock papers…</p>}
+        {!response && !error && <Loading label="Loading mock papers…" variant="inline" />}
         {error && <div className="flex min-w-0 flex-wrap items-center gap-2">
           <p role="alert" className="text-sm text-rose-800">Couldn’t load the published mock list.</p>
           <HomeButton onClick={loadTests} disabled={refreshing}>Retry</HomeButton>

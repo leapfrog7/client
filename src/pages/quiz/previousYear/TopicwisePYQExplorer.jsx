@@ -1,3 +1,4 @@
+import Loading from "../../../components/Loading";
 import { pageFrame } from "../../../components/layout/pageFrame";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
@@ -114,7 +115,7 @@ export default function TopicwisePYQExplorer() {
           <button type="button" className={secondary} onClick={() => setRetryCatalog(n => n + 1)}>Retry topics</button>
         </div>
       )}
-      {!catalog && !catalogError && <p role="status" className="py-4 text-sm text-us27-muted">Loading papers and topics…</p>}
+      {!catalog && !catalogError && <Loading label="Loading papers and topics…" />}
 
       {catalog && (
         <fieldset disabled={starting} className="grid min-w-0 gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">

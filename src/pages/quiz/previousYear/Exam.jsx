@@ -1,3 +1,4 @@
+import Loading from "../../../components/Loading";
 import { pageFrame } from "../../../components/layout/pageFrame";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -69,7 +70,7 @@ export default function Exam() {
 
   async function start(paper, resume = false) {
     if (pending) return;
-    setPending({ id: paper._id, label: "Opening…" });
+    setPending({ id: paper._id, operation: "open" });
     setError("");
     try {
       open(await openFullPaper(paper, resume, requestKeys.current));
@@ -87,7 +88,7 @@ export default function Exam() {
 
   async function reset(paperId) {
     if (pending) return;
-    setPending({ id: paperId, label: "Resetting…" });
+    setPending({ id: paperId, operation: "reset" });
     setError("");
     try {
       await pyq.post("/exam-sessions/" + getUserIdFromToken() + "/" + paperId + "/reset-timer", {});
@@ -109,7 +110,7 @@ export default function Exam() {
   if (id) return <PYQAttemptView key={id} id={id} onExit={exit} onOpen={open} fromSavedScores={fromSavedScores} />;
   if (savedResult) {
     const result = legacy?.id === savedResult ? legacy : null;
-    if (!result) return <p role="status" className={pageFrame + " py-4 text-sm text-us27-muted"}>Loading saved result…</p>;
+    if (!result) return <Loading label="Loading saved result…" />;
     if (result.error) return (
       <div role="alert" className={pageFrame + " space-y-2 py-5 text-sm text-red-800 sm:py-6"}>
         <p>{result.error}</p>
@@ -138,9 +139,9 @@ export default function Exam() {
         </div>
       )}
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      {!papers && !loadError && <p role="status" className="py-4 text-sm text-us27-muted">Loading available papers…</p>}
+      {!papers && !loadError && <Loading label="Loading available papers…" variant="papers" />}
       {papers && (
-        <fieldset disabled={!!pending || loading} className="min-w-0">
+        <fieldset aria-busy={!!pending || loading} disabled={!!pending || loading} className="min-w-0">
           <legend className="sr-only">Filter and choose a paper</legend>
           <PaperBrowser papers={papers} filters={filters} onFilter={setFilters} pending={pending}
             onStart={start} onResume={paper => start(paper, true)} onViewResult={view} onResetTimer={reset} />
